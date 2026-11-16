@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>第 03 期 · 一个网址，从按下回车到看见页面</title>
-<meta name="description" content="每周一个计算机小知识 · 第 03 期（爱好者版）：DNS、TCP/TLS 握手、HTTP、CDN、浏览器渲染 —— 把打开网页的 0.4 秒拆成五段。含可调速的瀑布图、DNS 缓存链演示与网页变慢自查表。" />
+<title>第 04 期 · SSD 为什么快 —— 你硬盘里的「闪电」和「蜗牛」</title>
+<meta name="description" content="每周一个计算机小知识 · 第 04 期（爱好者版）：机械硬盘与固态硬盘的速度从哪来 —— 顺序 vs 随机、寻道延迟、并行通道、块擦除与 TRIM。含双场竞速模拟、寻道延迟演示与块擦除可视化。" />
 <meta property="og:title" content="计算机小知识 · 每周一条" />
-<meta property="og:description" content="给爱好者的计算机常识课：每期讲清一个天天在用但说不明白的东西。第 03 期：一个网址从输入到出现，中间发生了什么。" />
+<meta property="og:description" content="给爱好者的计算机常识课：每期讲清一个天天在用但说不明白的东西。第 04 期：SSD 为什么快。" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://kinghihido.github.io/cs-weekly/" />
 <style>
@@ -101,10 +101,6 @@
   li{margin:7px 0}
   li::marker{color:var(--muted)}
 
-  .card{
-    background:var(--card);border:1px solid var(--line);border-radius:14px;
-    padding:22px 24px;box-shadow:var(--shadow);margin:24px 0;
-  }
   .callout{
     border-left:3px solid var(--accent);background:var(--accent-soft);
     padding:16px 20px;border-radius:0 10px 10px 0;margin:24px 0;font-size:15.5px;color:#1e2a4a;
@@ -181,14 +177,6 @@
   .pill.active{background:var(--ink);color:#fff;border-color:var(--ink)}
   .pill:disabled{opacity:.45;cursor:default}
 
-  .fl{display:block;font-size:12px;font-family:var(--mono);letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
-  .txt{
-    width:100%;font-family:var(--mono);font-size:15px;padding:10px 12px;
-    border:1px solid var(--line-2);border-radius:9px;background:#fbfaf7;color:var(--ink);
-    transition:.15s;
-  }
-  .txt:focus{outline:none;border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px var(--accent-soft)}
-
   .note{font-size:14px;color:var(--muted);margin:12px 0 0}
   .badge{
     font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:999px;
@@ -196,7 +184,6 @@
     white-space:nowrap;
   }
 
-  /* ---- 瀑布图 ---- */
   .ctl-row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;justify-content:space-between}
   .tgs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
   .tg{
@@ -208,53 +195,71 @@
   .tg.on{background:var(--ok-soft);border-color:#bfdcd4;color:var(--ok)}
   .tg.on::before{content:"● "}
 
-  .wl{margin-top:4px;border-top:1px dashed var(--line)}
-  .wl-row{
-    display:grid;grid-template-columns:104px 1fr 56px;gap:10px;align-items:center;
-    padding:7px 0;border-bottom:1px dashed var(--line);
-    opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s;
+  /* ---- 竞速 ---- */
+  .race-row{
+    display:grid;grid-template-columns:96px 1fr 74px;gap:10px;align-items:center;
+    padding:8px 0;border-bottom:1px dashed var(--line);
   }
-  .wl-row.show{opacity:1;transform:none}
-  .wl-name{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .wl-track{
-    position:relative;height:16px;background:#f4f2ec;border-radius:4px;overflow:hidden;
+  .race-name{font-size:13px;color:var(--ink-2);white-space:nowrap}
+  .race-track{
+    position:relative;height:18px;background:#f4f2ec;border-radius:5px;overflow:hidden;
   }
-  .wl-track::before{
-    content:"";position:absolute;inset:0;
-    background-image:linear-gradient(to right,rgba(0,0,0,.05) 1px,transparent 1px);
-    background-size:10% 100%;
-  }
-  .wl-bar{position:absolute;top:0;height:100%;border-radius:3px;min-width:3px;transition:none}
-  .wl-ms{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right}
-
-  .wl-foot{
+  .race-bar{position:absolute;top:0;left:0;height:100%;width:0%;border-radius:4px}
+  .race-ms{font-family:var(--mono);font-size:12.5px;color:var(--muted);text-align:right;white-space:nowrap}
+  .race-ms.win{color:var(--ok);font-weight:700}
+  .race-foot{
     display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;
     margin-top:16px;
   }
-  .clock{font-family:var(--mono);font-size:13px;color:var(--muted);white-space:nowrap}
-  .clock span{font-size:26px;color:var(--ink);font-weight:700;letter-spacing:-.02em}
-  .clock em{font-style:normal;margin-left:2px}
-  .wl-note{font-size:13.5px;color:var(--ink-2);flex:1 1 240px;min-width:180px;line-height:1.65}
+  .race-clock{font-family:var(--mono);font-size:13px;color:var(--muted);white-space:nowrap}
+  .race-clock span{font-size:24px;color:var(--ink);font-weight:700;letter-spacing:-.02em}
+  .race-lead{font-size:13.5px;color:var(--ink-2);flex:1 1 240px;min-width:180px;line-height:1.65}
 
-  /* ---- DNS 链 ---- */
-  .dns-list{margin:6px 0 0}
-  .dns-row{
-    display:grid;grid-template-columns:170px 1fr 62px;gap:12px;align-items:baseline;
-    padding:9px 0;border-bottom:1px dashed var(--line);
-    opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s;
+  /* ---- 唱片机 ---- */
+  .platter-wrap{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+  .platter-svg{flex:0 0 300px;max-width:100%}
+  .platter-side{flex:1 1 240px;min-width:220px}
+  .pl-file{cursor:pointer}
+  .pl-file circle{transition:fill .15s}
+  .pl-file.done circle{fill:var(--ok)}
+  .pl-file.hot circle{fill:var(--accent-2)}
+  .arm-group{transition:transform .45s cubic-bezier(.4,.1,.4,1);transform-origin:150px 150px}
+  .pl-log{
+    font-family:var(--mono);font-size:12.5px;color:var(--ink-2);
+    background:#fbfaf7;border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:14px;line-height:1.9;min-height:88px;
   }
-  .dns-row.show{opacity:1;transform:none}
-  .dns-row.hit{background:var(--ok-soft);border-radius:6px;padding-left:8px;padding-right:8px}
-  .dns-n{font-size:13px;font-weight:650;font-family:var(--mono)}
-  .dns-d{font-size:13.5px;color:var(--ink-2);line-height:1.6}
-  .dns-ms{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right}
-  .dns-total{
-    font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:12px;
-    display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;
-  }
-  .dns-total b{font-size:22px;color:var(--ink);font-family:var(--serif)}
+  .pl-log b{color:var(--accent)}
+  .pl-log .big{font-size:15px;font-weight:700;color:var(--ink)}
 
-  /* ---- 诊断器 ---- */
+  /* ---- 块擦除 ---- */
+  .blk-grid{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:4px;
+  }
+  .blk{
+    border:2px solid var(--line-2);border-radius:10px;padding:7px;background:#fbfaf7;
+    transition:border-color .2s,background .2s;position:relative;
+  }
+  .blk .blk-tag{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:6px;letter-spacing:.06em}
+  .blk .cells{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+  .cell{aspect-ratio:1;border-radius:3px;background:#fff;border:1px solid var(--line);transition:background .15s}
+  .cell.full{background:var(--ok);border-color:var(--ok)}
+  .cell.moving{background:#ffd48a;border-color:var(--accent-2)}
+  .cell.new{background:var(--accent);border-color:var(--accent)}
+  .blk.erasing{border-color:var(--danger);background:var(--danger-soft)}
+  .blk-stats{
+    display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;
+    font-family:var(--mono);font-size:12.5px;color:var(--muted);
+  }
+  .blk-stats b{color:var(--ink);font-size:15px}
+  .blk-log{
+    font-family:var(--mono);font-size:12.5px;color:var(--ink-2);
+    background:#fbfaf7;border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-top:12px;line-height:1.8;min-height:66px;
+  }
+  .blk-log b{color:var(--accent-2)}
+
+  /* ---- 诊断 ---- */
   .dx-panel{
     border:1px solid var(--line);border-radius:12px;background:#fbfaf7;padding:16px 18px;margin-top:6px;
   }
@@ -304,12 +309,11 @@
     h2{font-size:23px}
     .navlinks{display:none}
     .demo-body{padding:14px}
-    .wl-row{grid-template-columns:82px 1fr 44px;gap:7px}
-    .wl-name{font-size:11.5px}
-    .dns-row{grid-template-columns:1fr 54px;gap:4px 10px}
-    .dns-n{grid-column:1}
-    .dns-d{grid-column:1 / -1;font-size:12.5px}
-    .dns-ms{grid-column:2;grid-row:1}
+    .race-row{grid-template-columns:76px 1fr 60px;gap:7px}
+    .race-name{font-size:11.5px}
+    .platter-svg{flex:1 1 100%}
+    .blk-grid{gap:6px}
+    .cell{gap:2px}
     .stop{flex:0 0 118px}
     .dx-line{grid-template-columns:1fr;gap:0}
     .dx-line b{padding-top:6px}
@@ -322,604 +326,386 @@
   <div class="topbar-inner">
     <div class="brand"><span class="brand-dot"></span>每周一个计算机小知识</div>
     <nav class="navlinks">
-      <a href="#zero">0.4 秒</a>
-      <a href="#dns">DNS</a>
-      <a href="#tls">握手</a>
-      <a href="#http">HTTP</a>
-      <a href="#cdn">CDN</a>
-      <a href="#render">渲染</a>
-      <a href="#bill">时间账</a>
-      <a href="#debug">诊断</a>
+      <a href="#race">比赛</a>
+      <a href="#hdd">唱片机</a>
+      <a href="#ssd">固态</a>
+      <a href="#tiers">三六九等</a>
+      <a href="#weak">软肋</a>
+      <a href="#check">自查</a>
       <a href="#challenge">挑战</a>
     </nav>
   </div>
 </div>
 
 <header class="hero wrap">
-  <div class="kicker"><span class="num">03</span> Week 03 · What Happens When You Press Enter</div>
-  <h1>一个网址，从按下回车<em>到看见页面</em></h1>
+  <div class="kicker"><span class="num">04</span> Week 04 · Why SSD Is Fast</div>
+  <h1>SSD 为什么快 —— 硬盘里的<em>「闪电」和「蜗牛」</em></h1>
   <p class="lede">
-    你在地址栏敲下几个字母，回车。屏幕白了一下，然后页面出现了 —— 你大概觉得是「打开了一个文件」。
-    实际上在你看不见的那 0.4 秒里，你的电脑跨越几千公里，和五六台机器来回问了十几句话：
-    这个名字是谁、你在不在、我们怎么加密、我要的那张纸给我、纸上还缺十张图。
-    这期把这 0.4 秒<em>拆成五段</em>，让你以后骂「这网站真慢」的时候，能骂到点子上。
+    同样是存东西的地方，机械硬盘读一盘电影要一分多钟，NVMe 固态只要两秒半。
+    但真正的差距不在「拷电影」，而在开机、开软件、搜聊天记录这些你天天做的事上 ——
+    那些场合的差距不是 30 倍，是<strong>两千倍</strong>。
+    这期把「快」拆开：哪些快来自没有会动的东西，哪些快来自多开几个收银台，
+    以及为什么 SSD 装太满会变慢、为什么「用几年会坏」对普通人基本是个谣言。
   </p>
   <div class="meta">
     <span>📖 阅读 <b>约 20 分钟</b></span>
     <span>🧩 本周挑战 <b>3 个任务</b></span>
     <span>💻 代码量 <b>0 行也能做</b></span>
-    <span>🔧 工具 <b>浏览器 F12</b></span>
+    <span>🔧 工具 <b>任务管理器 + 命令行</b></span>
   </div>
 </header>
 
 <main class="wrap">
 
 <!-- ============ 00 ============ -->
-<section id="zero">
-  <div class="sec-head"><span class="sec-num">00</span><h2>先把那 0.4 秒摊开</h2></div>
+<section id="race">
+  <div class="sec-head"><span class="sec-num">00</span><h2>先看一场不对等的比赛</h2></div>
 
   <p>
-    这件事最容易被误解的地方是：以为「网站」是存在某个地方的一个文件夹，打开网址就是进去把文件取回来。
-  </p>
-  <p>
-    前半句对。<strong>你取回来的其实只有一张「施工图」（HTML）</strong>，里面写着：这里放个标题、
-    那里放张图、这个按钮点了要变蓝。油漆、瓷砖、家具（样式表、脚本、图片）是浏览器<strong>看完图纸之后，
-    又跑了好几趟分别取回来的</strong>。
-  </p>
-  <p>
-    所以「网页慢」经常不是那张图纸慢，而是后面那十几趟慢。而这一整条路上，一共有五个关键站点：
+    「硬盘速度」这个词其实包了两件事，混在一起谈就会谈糊涂。第一件是<strong>顺序读写</strong>：
+    顺着一根道，把一大箱数据从头搬到尾 —— 拷电影、下载游戏、备份照片，都是这个。
+    第二件是<strong>随机读写</strong>：从一万个抽屉里各摸出一小张纸 —— 开机、打开软件、加载网页缓存、搜聊天记录，全是这个。
   </p>
 
-  <div class="stops">
-    <div class="stop"><b>01</b><span>DNS</span><em>名字 → 地址</em></div>
-    <div class="stop"><b>02</b><span>握手</span><em>TCP + TLS</em></div>
-    <div class="stop"><b>03</b><span>HTTP</span><em>点单与上菜</em></div>
-    <div class="stop"><b>04</b><span>CDN</span><em>别从国外搬</em></div>
-    <div class="stop"><b>05</b><span>渲染</span><em>把图纸变成画面</em></div>
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>设备</th><th class="num">顺序读取</th><th class="num">随机读 4KB</th><th>一句话人设</th></tr></thead>
+    <tbody>
+      <tr><td>机械硬盘 HDD</td><td class="num">约 120 MB/s</td><td class="num">约 100 IOPS</td><td>箱子搬得动，翻抽屉要命</td></tr>
+      <tr><td>SATA 固态</td><td class="num">约 530 MB/s</td><td class="num">约 40000 IOPS</td><td>被老接口限速的飞人</td></tr>
+      <tr><td>NVMe 固态</td><td class="num">约 3500 MB/s</td><td class="num">约 200000 IOPS</td><td>顺风车 + 八个收银台</td></tr>
+      <tr><td>内存 RAM</td><td class="num">约 20000 MB/s</td><td class="num">百万级</td><td>另一物种，只管快、断电就忘</td></tr>
+    </tbody>
+  </table>
   </div>
 
   <p>
-    先记住一句贯穿全篇的话，后面的五节都在解释它：
+    注意两张表的比例：顺序速度 HDD 和 NVMe 差<strong>约 30 倍</strong>，随机速度差<strong>约 2000 倍</strong>。
+    这就是为什么「换 SSD 电脑明显变快」—— 因为你日常的操作九成是随机读。
+    点下面的按钮，让三种盘跑两场比赛，自己看这个比例是怎么蹦出来的：
   </p>
+
+  <div class="demo">
+    <div class="demo-top">
+      <div class="dotrow"><i></i><i></i><i></i></div>
+      <span>竞速 · 两场比赛，两份成绩单</span>
+    </div>
+    <div class="demo-body">
+      <div class="tgs">
+        <button class="tg on" id="tgSeq">第一场：顺序拷贝 8GB 电影</button>
+        <button class="tg" id="tgRand">第二场：随机搬 10000 个 4KB 小文件</button>
+      </div>
+      <div class="race-row">
+        <div class="race-name">机械硬盘</div>
+        <div class="race-track"><div class="race-bar" id="barHdd" style="background:#a3702f"></div></div>
+        <div class="race-ms" id="msHdd">—</div>
+      </div>
+      <div class="race-row">
+        <div class="race-name">SATA 固态</div>
+        <div class="race-track"><div class="race-bar" id="barSata" style="background:#2b4ee6"></div></div>
+        <div class="race-ms" id="msSata">—</div>
+      </div>
+      <div class="race-row">
+        <div class="race-name">NVMe 固态</div>
+        <div class="race-track"><div class="race-bar" id="barNvme" style="background:#0f766e"></div></div>
+        <div class="race-ms" id="msNvme">—</div>
+      </div>
+      <div class="race-foot">
+        <span class="race-clock">模拟用时 <span id="raceClock">0.0</span> 秒</span>
+        <button class="pill" id="btnRace">比赛开始</button>
+        <div class="race-lead" id="raceLead">动画做了时间加速：长跑被压到 10 秒内放完，但<strong>名次和倍数关系是真实的</strong>。</div>
+      </div>
+      <p class="note">第二场开跑前注意一下 SATA 和 NVMe 的条 —— 它们几乎是「瞬间完赛」，而机械硬盘还在原地起步。</p>
+    </div>
+  </div>
 
   <div class="callout">
     <span class="tag">本期的唯一核心句</span>
-    <p>慢的大头往往不是「数据有多少」，而是<strong>「要来回几次」</strong>。
-    一次往返 20 毫秒是光纤的常态，一次往返 200 毫秒是跨洲的常态 —— 而这条路上，光握手就要来回好几次。</p>
+    <p>顺序速度决定「<strong>搬箱子</strong>」快不快，随机速度决定「<strong>日常手感</strong>」顺不顺 ——
+    而 SSD 赢在日常手感，赢的根源只有一句话：<strong>它里面没有任何需要先「走到」那里才能干活的东西。</strong></p>
   </div>
 
-  <p>这期讲完，下面这些问题你都会有确定的答案：</p>
-  <ul>
-    <li>为什么改了域名解析要等几小时才生效？</li>
-    <li>为什么「海外服务器」不管配置多高，打开都慢半拍？</li>
-    <li>为什么第一次打开慢、刷新就飞快？</li>
-    <li>看到 <code>502</code> 和 <code>404</code>，哪个该找对方、哪个该改自己？</li>
-    <li>页面白屏好几秒，到底是网慢、服务器慢，还是浏览器在忙？</li>
-  </ul>
-
-  <blockquote>你不是在「打开一个文件」，你是在发起一场跨越半个地球、来回十几次的对话。</blockquote>
+  <blockquote>同样是「硬盘」，一个在物理世界里转，一个在电的世界里问 —— 它们只是恰好装在同一个形状的盒子里。</blockquote>
 </section>
 
-<!-- ============ 01 DNS ============ -->
-<section id="dns">
-  <div class="sec-head"><span class="sec-num">01</span><h2>第一站：DNS，把名字翻译成地址</h2></div>
+<!-- ============ 01 HDD ============ -->
+<section id="hdd">
+  <div class="sec-head"><span class="sec-num">01</span><h2>机械硬盘：一支笔在旋转的纸盘上找字</h2></div>
 
   <p>
-    <code>kinghihido.github.io</code> 这个名字，机器完全看不懂。机器只认 IP 地址，比如 <code>185.199.108.153</code>。
-    <strong>DNS（域名系统）就是那本电话簿</strong>：你报名字，它给号码。
+    机械硬盘（HDD）的构造，物理上就是一台唱片机：一片（或几片）涂了磁性材料的<strong>盘片</strong>，
+    每分钟转 5400～7200 圈；一根<strong>磁头臂</strong>，像老式唱针一样悬在盘面上方几纳米处。
+    要读哪个文件，它必须做两件纯机械的事：
   </p>
+  <ul>
+    <li><strong>寻道</strong>：把磁头臂摆到目标磁道上 —— 几毫秒；</li>
+    <li><strong>旋转等待</strong>：等盘片把那个点转到磁头下面 —— 平均半圈，约 4 毫秒。</li>
+  </ul>
   <p>
-    为什么不用号码直接上网？因为号码会变，名字不会。GitHub 明天把服务器搬到另一个机房，IP 变了，
-    但 <code>github.io</code> 这个名字不用变。<strong>名字是给人用的稳定入口，IP 是给机器用的临时坐标</strong> ——
-    这就是域名存在的全部理由。
+    几毫秒听起来很短？CPU 干一件事只要零点几<strong>纳秒</strong>。
+    换算成人的时间尺度：对 CPU 来说，等一次寻道，<strong>相当于你等了三个星期</strong>。
+    所以 HDD 怕的不是「文件大」，而是「文件碎、到处都是」—— 每个碎块都要摆一次臂、等半圈。
   </p>
 
-  <h3>查一次名字，可能要问四五个人</h3>
-  <p>
-    DNS 不是一个中央大数据库，而是一层一层的「我不知道，但我知道该问谁」。
-    点下面的按钮，看一次完整的查询是怎么跑完的：
-  </p>
+  <p>下面这台「唱片机」可以点。随便乱点那 8 个文件，先在 HDD 模式里点一轮，再切到 SSD 模式点同一轮：</p>
 
   <div class="demo">
     <div class="demo-top">
       <div class="dotrow"><i></i><i></i><i></i></div>
-      <span>DNS · 一次解析的六层问路</span>
+      <span>寻道模拟 · 乱序取 8 个文件</span>
     </div>
     <div class="demo-body">
-      <div class="pills" style="margin-bottom:14px">
-        <button class="pill active" id="btnResolve">解析 kinghihido.github.io</button>
-        <button class="pill" id="btnAgain">再访问一次（缓存还在）</button>
-      </div>
-      <div class="dns-list" id="dnsList"></div>
-      <div class="dns-total">
-        <span id="dnsVerdict">点上面的按钮开始</span>
-        <span>本次解析耗时 <b id="dnsTotal">—</b> ms</span>
-      </div>
-      <p class="note">「再访问一次」按的是同一个按钮，但你会发现它<strong>一层都没问</strong> —— 这就是缓存。</p>
-    </div>
-  </div>
-
-  <p>
-    第一次要跑一整圈，第二次是 <strong>0 毫秒</strong>。这个差别，就是后面所有「快」的来源：
-    <strong>缓存不是让事情变快，是让事情不用发生。</strong>
-  </p>
-
-  <h3>三个天天遇到、但很少人想明白的现象</h3>
-
-  <p>
-    <strong>① 为什么改了 DNS 解析，要等几小时甚至一天才生效？</strong><br />
-    因为路上每一层都缓存了旧答案。而「这个答案可以记多久」是域名主人自己设的，叫 <strong>TTL</strong>
-    （上面演示里那句「可以记 300 秒」）。你改了记录，但全世界几十万台缓存服务器手里的旧答案还没过期。
-    所谓「DNS 生效慢」，本质是<strong>在等别人手里的缓存过期</strong>。所以正经的迁移流程是：先把 TTL 调小，等一天，
-    再改记录 —— 这样全世界只需要等几分钟。
-  </p>
-
-  <p>
-    <strong>② 为什么「网站打不开」有时候换个网络就好了？</strong><br />
-    如果名字查不到，浏览器连门都找不到，提示通常是「找不到服务器 / DNS 解析失败」。
-    这时候开手机热点试一下：如果立刻能开，问题就锁定在解析这一层（本地 DNS 缓存、hosts 文件、或者你连的那个 DNS 恰好抽风），
-    <strong>跟网站本身一点关系都没有</strong>。
-  </p>
-
-  <p>
-    <strong>③ 一个域名不等于一台服务器。</strong><br />
-    <code>baidu.com</code> 背后是成千台机器，DNS 每次可能给你不同的 IP（叫负载均衡）；
-    反过来，一台服务器上也可能住着几百个网站（叫虚拟主机）。
-    所以「同一个 IP 上有几万个网站」是正常的，不是有人蹭你的机器。
-  </p>
-
-  <div class="callout">
-    <span class="tag">顺手一个实用技巧</span>
-    <p>在能开机的电脑上，<code>hosts</code> 文件是 DNS 的最前面一站 —— 你可以手动把某个域名写死到某个 IP，
-    它优先级高于所有 DNS 服务器。这就是「本地测试」「屏蔽某个网站」最土也最有效的办法。
-    Windows 在 <code>C:\Windows\System32\drivers\etc\hosts</code>，Mac 在 <code>/etc/hosts</code>。</p>
-  </div>
-</section>
-
-<!-- ============ 02 握手 ============ -->
-<section id="tls">
-  <div class="sec-head"><span class="sec-num">02</span><h2>第二站：握手，先建一条路，再上一把锁</h2></div>
-
-  <p>
-    拿到 IP 之后，浏览器还不能直接喊话。网络是不可靠的：包会丢、会乱序、会重复。
-    TCP 在不可靠的底子上做出一根「看起来可靠」的管子，第一件事是三次握手：
-  </p>
-
-  <div class="formula"><span class="cm"># 三次握手 —— 代价是一个「来回」，不是三次传输</span>
-你   →  服务器   SYN       <span class="cm">（在吗？我想连你）</span>
-服务器 →  你      SYN+ACK   <span class="cm">（在，我听到你了，你听得到我吗？）</span>
-你   →  服务器   ACK       <span class="cm">（听得到，开始吧）</span>
-
-<span class="cm"># 一次 RTT 有多长</span>
-家里光纤 / Wi-Fi   10 ~ 30 ms
-4G / 5G           30 ~ 60 ms
-卫星上网          600 ms 以上</div>
-
-  <p>
-    连接通了，还不算安全 —— 中间任何一个路由器都能看见你在传什么。所以 HTTPS 要在管子里再套一层加密，
-    这叫 <strong>TLS 握手</strong>：验证对方证书是不是真的、协商出一把只有双方知道的钥匙。
-    好消息是 TLS 1.3 把这一步压到了<strong>一个来回</strong>（老版本要两个）。
-  </p>
-
-  <h3>为什么工程师对「几个来回」这么抠</h3>
-  <p>
-    算一次就懂了：一个页面如果对 30 个不同域名各建立一次连接，每次 3 个来回，
-    在卫星网络上就是 30 × 3 × 600 毫秒 ≈ <strong>54 秒</strong>。这不是夸张，这是很多老网站在偏远地区
-    真的打不开的原因。
-  </p>
-  <p>
-    反过来，一个 1 KB 的请求和一个 1 MB 的请求，在 100 Mbps 宽带上传输时间只差 80 毫秒；
-    但每多一次跨洲往返就是 200 毫秒起。<strong>所以优化的方向经常不是「减少数据」，而是「减少来回」。</strong>
-    HTTP/2 把多个请求塞进一条连接、HTTP/3 连握手都省了、TLS 1.3 把两次往返压成一次 —— 全是在干这件事。
-  </p>
-
-  <h3>顺手算一个物理极限</h3>
-  <p>
-    光在光纤里的速度大约是 20 万公里/秒（不是真空的 30 万，玻璃里会慢三分之一）。
-    <strong>一个来回 20 毫秒，意味着服务器离你大约 2000 公里。</strong>
-    北京到上海约 1200 公里；北京到洛杉矶约 10000 公里，单程 50 毫秒，一个来回 100 毫秒。
-  </p>
-
-  <div class="callout warn">
-    <span class="tag">所以「海外服务器慢」不是配置问题</span>
-    <p>打开一个美国网站，不管它服务器多强，都至少比国内站慢 100 毫秒 ——
-    因为数据要跨太平洋跑一趟再跑回来。这不是优化能解决的，<strong>这是光速</strong>。
-    下一节讲的 CDN，就是人类对付光速的唯一办法。</p>
-  </div>
-</section>
-
-<!-- ============ 03 HTTP ============ -->
-<section id="http">
-  <div class="sec-head"><span class="sec-num">03</span><h2>第三站：HTTP，一张递进去的纸条</h2></div>
-
-  <p>路修好了、锁上好了，浏览器终于可以说话。它说的话非常朴素，就是一张纸条：</p>
-
-  <div class="formula"><span class="cm"># 请求（你递进去的纸条）</span>
-<span class="hl">GET</span> /index.html HTTP/1.1        <span class="cm">← 我要什么（方法 + 路径 + 版本）</span>
-Host: kinghihido.github.io        <span class="cm">← 我要找哪一家（同一 IP 上可能住着几百家）</span>
-User-Agent: Chrome / Windows      <span class="cm">← 我是谁（顺便让网站决定给你哪个版本）</span>
-Accept-Encoding: gzip, br         <span class="cm">← 我能解压，你压缩了再发，省流量</span>
-Cookie: session=abc123            <span class="cm">← 上次你给我那张小纸条，我还带着</span>
-
-<span class="cm"># 响应（它递回来的纸条 + 包裹）</span>
-HTTP/1.1 <span class="hl">200 OK</span>                   <span class="cm">← 状态码：办成了</span>
-Content-Type: text/html           <span class="cm">← 包裹里是什么</span>
-Cache-Control: max-age=600        <span class="cm">← 这个可以缓存 10 分钟</span>
-                                  <span class="cm">↓ 空一行，然后是真正的 HTML</span></div>
-
-  <h3>状态码：三秒看懂</h3>
-  <p>不用背几十个，记住「谁的问题」就够了：</p>
-
-  <div class="tbl-scroll">
-  <table>
-    <thead><tr><th>开头</th><th>谁的问题</th><th>常见成员</th></tr></thead>
-    <tbody>
-      <tr><td><strong>2xx</strong> 成功</td><td>都没问题</td><td><code>200</code> 正常；<code>204</code> 成功但没内容</td></tr>
-      <tr><td><strong>3xx</strong> 搬家</td><td>你去别处</td><td><code>301</code> 永久搬走；<code>302</code> 临时搬走；<code>304</code> <strong>你手里的没过期，直接用</strong></td></tr>
-      <tr><td><strong>4xx</strong> 你的问题</td><td>请求不对</td><td><code>401</code> 没登录；<code>403</code> 没权限；<code>404</code> 没这个页面；<code>429</code> 请求太快被限流</td></tr>
-      <tr><td><strong>5xx</strong> 它的问题</td><td>服务器出事</td><td><code>500</code> 代码炸了；<code>502</code> 上游没响应；<code>503</code> 太忙；<code>504</code> 上游超时</td></tr>
-    </tbody>
-  </table>
-  </div>
-
-  <p>
-    <strong>4 开头是你敲错了或者没权限，5 开头是它自己出事了。</strong>
-    看到 502 / 504 就别再刷新了 —— 那是对方的后端在崩，刷新一百次也一样，等十分钟通常自己好。
-  </p>
-
-  <h3>Cookie：为什么关掉浏览器再打开，还是登录状态</h3>
-  <p>
-    HTTP 本身是<strong>失忆的</strong>：每个请求都是独立的，服务器不记得上一个请求是谁发的。
-    所以登录成功后，服务器在响应里塞一句 <code>Set-Cookie: session=abc123</code>，浏览器存下来，
-    之后每次请求自动带上。
-  </p>
-
-  <div class="callout">
-    <span class="tag">一句话说透</span>
-    <p><strong>「登录状态」本质上就是一张每次都要出示的通行证。</strong>
-    它不在服务器脑子里，而在你浏览器的一个小文件里 —— 所以清掉 Cookie，你就掉登录了；
-    所以别人拷走你的 Cookie，他就变成了你（这也是为什么公共电脑上一定要退出登录）。</p>
-  </div>
-
-  <p>顺带解释两个小现象：</p>
-  <ul>
-    <li><strong>Cookie 为什么不能存太多？</strong>因为每个请求都要带上它。多几百字节，乘以几十个请求就不是小数。</li>
-    <li><strong>为什么图片、CSS 常放在另一个域名下？</strong>那样就不用带 Cookie —— 这些静态文件根本不需要知道你是谁。</li>
-  </ul>
-</section>
-
-<!-- ============ 04 CDN ============ -->
-<section id="cdn">
-  <div class="sec-head"><span class="sec-num">04</span><h2>第四站：CDN，人类对付光速的唯一办法</h2></div>
-
-  <p>
-    假设你的服务器在硅谷，用户在北京。就算服务器是全世界最快的，也没用：数据得跨太平洋，
-    一个来回 100 毫秒，每次握手、每个请求都要走这一趟。
-  </p>
-  <p>
-    <strong>CDN（内容分发网络）解决的是「距离」问题，不是「速度」问题。</strong>
-    它在全世界放几百个机房，把你的静态文件复制过去。北京的用户由北京或天津的节点服务，
-    一个来回 5 毫秒。
-  </p>
-
-  <h3>它的两个动作</h3>
-  <ol>
-    <li><strong>就近</strong>：DNS 会看你的来源，把你解析到最近的节点（或者用 Anycast，让网络路由自己把你带到最近那台）。</li>
-    <li><strong>缓存</strong>：节点第一次没内容时，会「回源」去你的服务器取一次，然后存下来。之后一万个用户来，都直接由它给。</li>
-  </ol>
-
-  <p>
-    所以 CDN 的效果全看一个数字：<strong>命中率</strong>。图片、CSS、JS、视频这类静态资源，命中率能到 95% 以上；
-    而「你的购物车」「你的订单列表」这种每个人都不一样的内容，<strong>根本无法缓存</strong>，只能老老实实回源。
-    这就是为什么 CDN 厂商主打「静态加速」，动态页面还得靠别的手段。
-  </p>
-
-  <div class="callout">
-    <span class="tag">一个十秒钟的小验证</span>
-    <p>F12 → Network → 随便点一个图片，看响应头里有没有 <code>cf-cache-status: HIT</code> 或
-    <code>x-cache: HIT</code> 之类的字段。有 <strong>HIT</strong>，说明你被 CDN 服务了；
-    看到 <strong>MISS</strong>，说明这个节点上还没有，它刚替你去源站取了一次。</p>
-  </div>
-
-  <div class="callout warn">
-    <span class="tag">但 CDN 救不了所有人</span>
-    <p>如果你的最后一公里是卫星（600 毫秒），CDN 把服务器搬到隔壁也没用 —— 信号还得飞一趟太空。
-    <strong>它省的是「跨城跨洲」，省不掉「上天下地」。</strong>这是下一节模拟器里可以亲手验证的事。</p>
-  </div>
-</section>
-
-<!-- ============ 05 渲染 ============ -->
-<section id="render">
-  <div class="sec-head"><span class="sec-num">05</span><h2>第五站：浏览器，收到图纸之后才开始干活</h2></div>
-
-  <p>HTML 到你的电脑上了，但屏幕上还是白的。浏览器要做的活比大多数人想的多：</p>
-
-  <div class="formula"><span class="cm"># 关键渲染路径</span>
-HTML 文本  →  解析成 <span class="hl">DOM 树</span>       <span class="cm">（页面的骨架）</span>
-CSS  文本  →  解析成 <span class="hl">CSSOM</span>        <span class="cm">（每个元素长什么样）</span>
-                    ↓ 合起来
-              渲染树（只包含要显示的东西）
-                    ↓
-              <span class="hl">布局 Layout</span>        <span class="cm">（每个盒子放哪、多大）</span>
-                    ↓
-              <span class="hl">绘制 Paint</span>         <span class="cm">（把颜色、文字、图片画成像素）</span>
-                    ↓
-              <span class="hl">合成 Composite</span>     <span class="cm">（分层拼成你看到的画面）</span></div>
-
-  <h3>两个最常见的卡点</h3>
-  <p>
-    <strong>① CSS 会挡住渲染。</strong>浏览器必须等 CSS 下载并解析完才敢画第一笔 ——
-    因为先画一遍再改样式，用户会看到画面「闪一下重排」，比白屏更难受。
-    所以 CSS 要尽量小、尽量早、放在 <code>&lt;head&gt;</code> 里。
-  </p>
-  <p>
-    <strong>② <code>&lt;script&gt;</code> 默认会挡住解析。</strong>浏览器遇到一个普通脚本，会<strong>停下来</strong>：
-    下载、执行完，才继续解析后面的 HTML。一个慢脚本就能让整个页面白屏几秒。
-    解法是 <code>defer</code>（下载不挡解析，解析完按顺序执行）和 <code>async</code>（下载不挡，下完立刻执行）。
-    这也是为什么老教程让你「把 script 放在 <code>&lt;/body&gt;</code> 前面」—— 那是没有 defer 时代的土办法。
-  </p>
-
-  <h3>白屏的三种真凶</h3>
-  <div class="tbl-scroll">
-  <table>
-    <thead><tr><th>现象</th><th>多半是</th><th>怎么确认</th></tr></thead>
-    <tbody>
-      <tr><td>一直白，地址栏转圈</td><td>网络段：DNS 卡住、TTFB 高、HTML 还没下来</td><td>F12 Network 看那根最长的条</td></tr>
-      <tr><td>骨架出来了但样式全无</td><td>CSS 没下载完，或被挡住了</td><td>Network 里看 .css 的状态和耗时</td></tr>
-      <tr><td>页面能看见但一动不动</td><td>一个同步脚本在等一个永远不返回的接口</td><td>Console 报错 / Network 里有个请求 pending</td></tr>
-      <tr><td>文字迟迟不出现</td><td>网页字体文件太大，浏览器在等字体</td><td>Network 里看 .woff2 的大小</td></tr>
-    </tbody>
-  </table>
-  </div>
-</section>
-
-<!-- ============ 06 时间账 ============ -->
-<section id="bill">
-  <div class="sec-head"><span class="sec-num">06</span><h2>把五站串起来：时间到底花在哪</h2></div>
-
-  <p>
-    下面这个模拟器把刚才五段拼成一张「瀑布图」，按真实的先后顺序一段段亮起来。
-    先什么都不动，直接点「重播」，看一遍完整的首次访问。
-  </p>
-
-  <div class="demo" id="journey">
-    <div class="demo-top">
-      <div class="dotrow"><i></i><i></i><i></i></div>
-      <span>WATERFALL · 一次访问的分段计时（模拟）</span>
-    </div>
-    <div class="demo-body">
-      <div class="ctl-row">
-        <div class="pills" id="netPills" style="margin-bottom:10px">
-          <button class="pill active" data-rtt="20">家庭光纤 / Wi-Fi</button>
-          <button class="pill" data-rtt="40">4G / 5G</button>
-          <button class="pill" data-rtt="600">卫星上网</button>
+      <div class="platter-wrap">
+        <svg class="platter-svg" viewBox="0 0 300 300" role="img" aria-label="机械硬盘盘片与磁头臂示意">
+          <circle cx="150" cy="150" r="132" fill="#f4f2ec" stroke="#d6d2c6" stroke-width="2"/>
+          <circle cx="150" cy="150" r="120" fill="none" stroke="#e5e2d9" stroke-width="1"/>
+          <circle cx="150" cy="150" r="86" fill="none" stroke="#e5e2d9" stroke-width="1"/>
+          <circle cx="150" cy="150" r="52" fill="none" stroke="#e5e2d9" stroke-width="1"/>
+          <circle cx="150" cy="150" r="18" fill="#3d424d"/>
+          <circle cx="150" cy="150" r="6" fill="#14161b"/>
+          <g id="plFiles"></g>
+          <g class="arm-group" id="armGroup">
+            <rect x="146" y="26" width="8" height="124" rx="4" fill="#767d8a"/>
+            <circle cx="150" cy="30" r="9" fill="#3d424d"/>
+            <rect x="143" y="132" width="14" height="12" rx="3" fill="#2b4ee6"/>
+          </g>
+        </svg>
+        <div class="platter-side">
+          <div class="pills" style="margin-bottom:14px">
+            <button class="pill active" id="modeHdd">HDD 模式</button>
+            <button class="pill" id="modeSsd">SSD 模式</button>
+            <button class="pill" id="plReset">重置</button>
+          </div>
+          <div class="pl-log" id="plLog">点盘面上的任意一个点开始。磁头臂会先摆过去、再等盘片转到位置 —— 这两步就是「寻道延迟」。</div>
         </div>
       </div>
-      <div class="tgs">
-        <button class="tg on" id="tgHttps">HTTPS</button>
-        <button class="tg" id="tgCdn">CDN</button>
-        <button class="tg" id="tgCache">强缓存命中（回访）</button>
-      </div>
-
-      <div class="wl" id="wl"></div>
-
-      <div class="wl-foot">
-        <div class="clock"><span id="clock">0</span><em>ms</em></div>
-        <div class="wl-note" id="wlNote">…</div>
-        <button class="pill" id="btnReplay">重播 ↻</button>
-      </div>
-      <p class="note" id="wlSum"></p>
     </div>
   </div>
 
   <p>
-    按一遍三个开关，你会得到三个结论，全是前面五节讲过的：
-  </p>
-  <ul>
-    <li><strong>关掉 HTTPS</strong>：省下正好一个来回。这就是为什么「全站 HTTPS」是有代价的 —— 但今天这个代价必须付。</li>
-    <li><strong>打开 CDN</strong>：握手和首字节都变短了，但最后「拉取资源」那段还在。<strong>它省的是跨城跨洲，不是你的宽带。</strong></li>
-    <li><strong>打开强缓存</strong>：前三段直接消失，只剩两行。这就是「第二次访问飞快」的真相 —— <strong>不是变快了，是大部分事没发生。</strong></li>
-  </ul>
-
-  <p>
-    还可以把网络切成「卫星」再点一遍：同样五个步骤，总时间会变成七倍。
-    <strong>步骤没多、数据没多，只是每个来回都变贵了。</strong>
+    一轮点下来你会看到：HDD 模式累计是几十毫秒级，SSD 模式几乎是 <strong>0</strong>。
+    这就是为什么开机、打开软件这类「到处找文件」的操作，换了 SSD 会有质变 ——
+    <strong>不是文件变大了，是「找」这个动作本身快了千倍。</strong>
   </p>
 
-  <div class="callout">
-    <span class="tag">这张图最重要的一句话</span>
-    <p>没有任何一段独占八成时间。每段都占 10%~30%，所以「网站慢」永远要做体检，
-    不能拍脑袋猜。这也解释了为什么很多优化「感觉没用」—— 你优化了下载体积，
-    可瓶颈其实在服务器等数据库。</p>
-  </div>
-
-  <p>
-    想自己算一遍？仓库里有一个零依赖的小脚本，把这个模型写成了 30 行 Python：
-  </p>
-
-  <div class="formula"><span class="cm"># week-03/latency_budget.py —— 你可以改 RENDER、RTT，看占比怎么变</span>
-$ python latency_budget.py --net 4g --cdn
-网络：4g（RTT 40 ms）  HTTPS：是  CDN：是  缓存：未命中
-
-阶段                   本段      累计  占比
-----------------------------------------------------
-DNS 解析             20ms     20ms  #######   8%
-TCP 握手             20ms     40ms  #######   8%
-TLS 握手             20ms     60ms  #######   8%
-请求 + 首字节           28ms     88ms  #########   11%
-下载 HTML            15ms    103ms  #####    6%
-拉取 CSS/JS/图        60ms    163ms  ####################   24%
-解析与渲染              90ms    253ms  ##############################   36%
-----------------------------------------------------
-合计 253 ms，最重的一段是「解析与渲染」（90 ms）</div>
+  <blockquote>HDD 的世界只有一条路：把胳膊挪过去，然后等地球自转。SSD 的世界里，每个地址都是隔壁。</blockquote>
 </section>
 
-<!-- ============ 07 诊断 ============ -->
-<section id="debug">
-  <div class="sec-head"><span class="sec-num">07</span><h2>诊断：网页变慢时，该看哪一段</h2></div>
+<!-- ============ 02 SSD ============ -->
+<section id="ssd">
+  <div class="sec-head"><span class="sec-num">02</span><h2>SSD：根本没有会动的东西</h2></div>
 
   <p>
-    打开开发者工具（F12）→ <strong>Network</strong> 面板 → 刷新页面。你会看到一张瀑布图：
-    每一行是一个请求，横向的彩色条是它的各个阶段，鼠标悬停能看到毫秒数。
+    SSD（固态硬盘）里没有盘片、没有磁头、没有任何机械部件。数据存在 <strong>NAND 闪存芯片</strong>里：
+    每一格是一个「悬浮的小闸门」，充上电代表一个值，没充电代表另一个值。读它就是<strong>问一句电还在不在</strong>，全程只是电信号：
   </p>
+  <ul>
+    <li>不用摆臂 → <strong>没有寻道时间</strong>；</li>
+    <li>不用等转盘 → <strong>没有旋转延迟</strong>；</li>
+    <li>想读哪格读哪格，延迟以<strong>微秒</strong>计，比 HDD 快几百倍。</li>
+  </ul>
   <p>
-    这张图上有三种最典型的「形状」，看形状就知道该怪谁：
+    「固态」这两个字就是全部答案：<strong>快，是因为没有东西需要先「走到」那里。</strong>
+    顺带一提，正因为没有机械部件，SSD 不怕颠簸、几乎无声，笔记本摔一下丢的多半是屏幕，不再是硬盘里的毕业论文。
+  </p>
+</section>
+
+<!-- ============ 03 tiers ============ -->
+<section id="tiers">
+  <div class="sec-head"><span class="sec-num">03</span><h2>同样是固态，为什么还分三六九等</h2></div>
+
+  <p>
+    都是固态，SATA 接口 530 MB/s，NVMe 接口 3500 MB/s，差近 7 倍。差在哪？两件事：
   </p>
 
-  <div class="tbl-scroll">
-  <table>
-    <thead><tr><th>形状</th><th>含义</th><th>该优化什么</th></tr></thead>
-    <tbody>
-      <tr><td>前面空一大段才开始</td><td>排队（Queueing / Stalled），同时发的请求太多</td><td>减少请求数、合并文件、懒加载</td></tr>
-      <tr><td>中间紫/绿色条很长</td><td>等首字节（TTFB），服务器在思考</td><td>后端、数据库、缓存 —— 换宽带没用</td></tr>
-      <tr><td>后面蓝色条很长</td><td>下载慢，文件太大或带宽太小</td><td>压缩、换格式（WebP）、上 CDN</td></tr>
-    </tbody>
-  </table>
+  <h3>① 车道的老与新</h3>
+  <p>
+    SATA 是 2003 年为机械硬盘设计的接口，天生只有 600 MB/s 的车道 —— SSD 插在上面，就像跑车开在乡道上限速。
+    NVMe 直接走 PCIe 车道（PCIe 4.0 ×4 有 8 GB/s），限速牌直接撕掉了。
+  </p>
+
+  <h3>② 收银台的多与少</h3>
+  <p>
+    SSD 内部不是一个芯片在干活，而是<strong>多个闪存芯片通过多条通道并行</strong>，
+    像超市从 1 个收银台开到 8 个。你在参数表上看到的顺序速度，主要就是靠这个堆出来的 ——
+    单个闪存芯片本身的速度，远没有整盘的顺序速度好看。
+  </p>
+
+  <div class="callout warn">
+    <span class="tag">一个反直觉的结论</span>
+    <p>所以「换 SATA → NVMe」对<strong>开机、开软件</strong>提升很小（瓶颈在随机延迟，两种固态都很低），
+    对<strong>拷大文件</strong>提升明显（瓶颈在带宽）。买盘之前先想清楚：你缺的是「翻抽屉」还是「搬箱子」？</p>
   </div>
+</section>
 
-  <p>下面这个「自查表」按症状查。点一个最像你现在遇到的情况：</p>
+<!-- ============ 04 weak ============ -->
+<section id="weak">
+  <div class="sec-head"><span class="sec-num">04</span><h2>SSD 的两个软肋：装满了会慢，写多了会死（吗）</h2></div>
+
+  <p>
+    这两个现象都来自闪存一条奇怪的规矩——
+  </p>
+
+  <h3>规矩一：能按「页」写，只能按「块」擦</h3>
+  <p>
+    闪存的最小写入单位是<strong>页</strong>（4～16KB），但最小擦除单位是<strong>块</strong>（几十上百页）。
+    像一块白板：可以往任何空格上补写一笔，但想改一个字，<strong>整块板都得先擦干净</strong>。
+    「先擦再写」期间，主控要把块里其他还有效的数据先搬到别处 —— 这一套叫<strong>垃圾回收</strong>，要花时间。
+  </p>
+
+  <p>自己动手感受一下，重点点几次「改写 1 页」，并盯着「擦除次数」：</p>
 
   <div class="demo">
     <div class="demo-top">
       <div class="dotrow"><i></i><i></i><i></i></div>
-      <span>TRIAGE · 网页不对劲，先查哪儿</span>
+      <span>块擦除 · 4 个块 × 每块 8 页</span>
     </div>
     <div class="demo-body">
-      <div class="pills" id="dxPills">
-        <button class="pill active" data-i="0">一直转圈，白屏很久</button>
-        <button class="pill" data-i="1">图片一张张蹦出来</button>
-        <button class="pill" data-i="2">只有我打不开</button>
-        <button class="pill" data-i="3">第一次慢，刷新就快</button>
-        <button class="pill" data-i="4">国内快，国外特别慢</button>
-        <button class="pill" data-i="5">打开挺快，滚动就卡</button>
+      <div class="blk-grid" id="blkGrid"></div>
+      <div class="blk-stats">
+        <span>空闲页 <b id="stFree">32</b>/32</span>
+        <span>擦除次数 <b id="stErase">0</b></span>
+        <span>搬家页数 <b id="stMove">0</b></span>
+        <span>累计额外开销 <b id="stCost">0</b> ms</span>
       </div>
+      <div class="pills" style="margin-top:16px">
+        <button class="pill" id="btnWrite">写入 1 页</button>
+        <button class="pill" id="btnRewrite">改写 1 页</button>
+        <button class="pill" id="btnFill">一把塞满（看垃圾回收加班）</button>
+        <button class="pill" id="btnBlkReset">重置</button>
+      </div>
+      <div class="blk-log" id="blkLog">先「写入」几页，再「改写」其中一页 —— 你会看到一次改写要搬一串家、擦一整块，耗时是新写入的几十倍。块里的格点越满，搬的越多。</div>
+      <p class="note">这就是「SSD 留 10～20% 空间」这条建议的唯一来源：空闲块是主控的腾挪空间，没空间就只能当场干重活。</p>
+    </div>
+  </div>
+
+  <h3>规矩二：擦写有次数（但先别慌）</h3>
+  <p>
+    每个单元格能被擦写的次数有限（几百到几千次）。到寿命的现象不是「突然坏」，而是「那一格再也存不住电」。
+    主控有一招<strong>磨损均衡</strong>：轮流用每一格，让全盘一起慢慢老，而不是把某几块先用死。
+  </p>
+  <ul>
+    <li>厂商标的 <strong>TBW</strong>（终身写入量）：一块 500GB 的普通盘大约 150～300 TBW；</li>
+    <li>普通人一年写不满 20TB —— <strong>日用十年都摸不到寿命线</strong>；</li>
+    <li>真正折寿的是常年挂机下载、跑数据库、挖矿这类「全年无休狂写」的用法。</li>
+  </ul>
+
+  <h3>两个保命机制，知道名字就行</h3>
+  <p>
+    <strong>TRIM</strong>：系统主动告诉 SSD「这些数据我删了，你可以提前回收」。
+    没有它，删除之后 SSD 仍把旧数据当有效数据搬来搬去，垃圾回收白白加班。Win10/11 默认开着，动手挑战里会教你确认。
+  </p>
+  <p>
+    <strong>SLC 缓存</strong>：厂商把一部分闪存以「单格 1bit」的高速模式充当写缓冲，让短时写入爆快；
+    缓存写满后速度回落 —— 这就是「拷贝到一半速度突然掉下来」的原因，不是盘坏了，是免费的高速车道用完了。
+  </p>
+
+  <blockquote>「SSD 用几年会坏」对普通人基本是谣言，「SSD 装满会变慢」是真的 —— 一条要写几十 TB 才触发，一条写满当天就触发。</blockquote>
+</section>
+
+<!-- ============ 05 check ============ -->
+<section id="check">
+  <div class="sec-head"><span class="sec-num">05</span><h2>三分钟的实用自查</h2></div>
+
+  <div class="demo">
+    <div class="demo-top">
+      <div class="dotrow"><i></i><i></i><i></i></div>
+      <span>自查 · 现在就能做</span>
+    </div>
+    <div class="demo-body">
       <div class="dx-panel">
-        <p class="dx-t" id="dxTitle">…</p>
-        <div class="dx-line"><b>结论</b><span id="dxWhy">…</span></div>
-        <div class="dx-line now"><b>先查</b><span id="dxHow">…</span></div>
-        <div class="dx-line no"><b>别做</b><span id="dxDont">…</span></div>
+        <p class="dx-t">四件事，每件一分钟</p>
+        <div class="dx-line now"><b>看盘型</b><span><code>Ctrl+Shift+Esc</code> → 性能 → 磁盘：右侧直接写着 HDD / SSD 和接口（SATA / NVMe / PCIe）。</span></div>
+        <div class="dx-line now"><b>查 TRIM</b><span>命令行跑 <code>fsutil behavior query disabledeletenotify</code>，输出 <code>= 0</code> 就是开着。</span></div>
+        <div class="dx-line now"><b>留空间</b><span>看一下剩余空间占比。低于 10% 的盘，先删东西，再谈别的优化。</span></div>
+        <div class="dx-line no"><b>别跑分</b><span>测速软件的跑分本身就是大量写入，纯折寿。硬盞性能是几年一换的东西，不是每周刷新的战绩。</span></div>
       </div>
     </div>
   </div>
 
-  <h3>再配三个系统工具，九成问题能定位</h3>
-  <div class="tbl-scroll">
-  <table>
-    <thead><tr><th>症状</th><th>命令 / 动作</th><th>看什么</th></tr></thead>
-    <tbody>
-      <tr><td>所有网站都慢</td><td><code>ping 223.5.5.5</code></td><td>RTT 和丢包 —— 判断是宽带、路由器还是终端的问题</td></tr>
-      <tr><td>只有某个站慢</td><td><code>tracert 域名</code>（Mac 用 <code>traceroute</code>）</td><td>从第几跳开始从 20ms 跳到 200ms，那一段就是拥堵点</td></tr>
-      <tr><td>怀疑解析出错</td><td><code>nslookup 域名</code></td><td>返回的 IP 对不对、是不是被劫持到了奇怪地址</td></tr>
-      <tr><td>刷新就变快</td><td>Network 里看 <code>304</code> / <code>from disk cache</code></td><td>缓存生效了，这不是故障</td></tr>
-      <tr><td>页面卡但不慢</td><td>Performance 面板录 5 秒</td><td>长任务（Long Task）、掉帧 —— 主线程被 JS 占住了</td></tr>
-    </tbody>
-  </table>
+  <div class="callout">
+    <span class="tag">购买原则</span>
+    <p>同价位下，<strong>容量比接口等级更影响日常体验</strong> —— 一块留有余量的 SATA SSD，
+    日常手感往往好过一块塞满的 NVMe。先保证「装不满」，再考虑「跑得快」。</p>
   </div>
-
-  <div class="callout warn">
-    <span class="tag">一个常见误判</span>
-    <p>「我清了缓存反而更慢了」—— 对，因为你把最有用的一层优化手动删掉了。
-    清缓存是<strong>排查手段</strong>，不是优化手段。日常使用越少清越好。</p>
-  </div>
-</section>
-
-<!-- ============ 08 挑战 ============ -->
-<section id="challenge">
-  <div class="sec-head"><span class="sec-num">08</span><h2>本周挑战：给网速做一次分段体检</h2></div>
 
   <p>
-    这周的三级挑战都不需要写代码，但需要你动手点几下。任选一级，<strong>做完就算赢</strong>。
+    仓库里还有个十来行的小脚本 <code>copy_time.py</code>，把第 00 节两张表算成一张「复制账单」，
+    本周挑战 Lv2 会用它。核心就这几行：
+  </p>
+
+  <div class="formula"><span class="cm"># week-04/copy_time.py —— 顺序时间和随机时间，分开算</span>
+SEQ_MBPS     = {"hdd": 120, "sata": 530, "nvme": 3500}
+FILES_PER_SEC = {"hdd": 100, "sata": 30000, "nvme": 150000}
+
+def bill(media, size_gb, files=0):
+    items = []
+    <span class="hl">if size_gb > 0:  items.append(("顺序复制", size_gb * 1024 / SEQ_MBPS[media]))</span>
+    <span class="hl">if files > 0:    items.append(("随机搬小文件", files / FILES_PER_SEC[media]))</span>
+    return items   <span class="cm"># 同一批活，两种盘的账单长得完全不一样</span></div>
+
+  <blockquote>测量先于优化：先用任务管理器看清自己是什么盘、还剩多少空间，再决定要不要折腾。</blockquote>
+</section>
+
+<!-- ============ 06 challenge ============ -->
+<section id="challenge">
+  <div class="sec-head"><span class="sec-num">06</span><h2>本周挑战：给你的硬盘做一次「身份与速度体检」</h2></div>
+
+  <p>
+    照旧三级任选，<strong>做完任意一级都算赢</strong>。全部用 Windows 自带工具，不用装任何软件。
+    完整步骤在 <a href="https://github.com/kinghihido/cs-weekly/blob/main/week-04/CHALLENGE.md">week-04/CHALLENGE.md</a>：
   </p>
 
   <div class="levels">
     <div class="level">
       <div class="lv">Lv 1 · 观察 · 15 分钟 · 零代码</div>
-      <h4>给自己常用的三个网站做体检</h4>
+      <h4>验明正身 + 掐表测速</h4>
       <ul>
-        <li>选三个站：一个天天用的、一个国外的、一个小网站。</li>
-        <li>每个站：F12 → Network → 勾「Disable cache」→ <code>Ctrl+R</code> 强制刷新。</li>
-        <li>点最上面那行（HTML 文档）→ 右侧 <strong>Timing</strong>，记下 DNS、TCP、TLS、TTFB、下载 五个数。</li>
-        <li>取消勾选再刷一次，记下「缓存后」的总时间。</li>
-        <li>回答：三个站里<strong>哪一段占比最大</strong>？它们的答案一样吗？</li>
+        <li>任务管理器查出你的盘：型号、HDD/SSD、接口；</li>
+        <li>复制一个大文件掐表，算出真实 MB/s；</li>
+        <li>回答：你的盘剩余空间百分之几，它「该不该慢」？</li>
       </ul>
     </div>
     <div class="level l2">
-      <div class="lv">Lv 2 · 动手 · 20 分钟 · 只改参数</div>
-      <h4>用账单脚本验证「时间花在哪」</h4>
+      <div class="lv">Lv 2 · 动手 · 20 分钟 · 跑一个脚本</div>
+      <h4>用「复制账单」验证顺序与随机的鸿沟</h4>
       <ul>
-        <li>跑 <code>python latency_budget.py</code>，再依次加 <code>--cdn</code>、<code>--cached</code>、<code>--net satellite</code>。</li>
-        <li>先猜再跑：卫星的总时间是光纤的几倍？猜错了几倍？</li>
-        <li>跑 <code>--net satellite --cdn</code>，解释：<strong>为什么给卫星用户加 CDN 也救不回来？</strong></li>
-        <li>把脚本里的 <code>RENDER = 90</code> 改成 900，看占比怎么反转。</li>
+        <li>跑 <code>python copy_time.py</code> 的四种组合；</li>
+        <li>先猜后验：搬 1 万个小文件时，HDD 和 NVMe 差几倍？</li>
+        <li>说清 IOPS 是什么、「开机」属于哪类读写。</li>
       </ul>
     </div>
     <div class="level l3">
-      <div class="lv">Lv 3 · 探索 · 半小时</div>
-      <h4>用 tracert 把「路」画出来</h4>
+      <div class="lv">Lv 3 · 探索 · 30 分钟 · SSD 保养检查</div>
+      <h4>TRIM 与内置基准测试</h4>
       <ul>
-        <li>对一个国内站和一个国外站各跑一次 <code>tracert</code>，找出延迟突然跳到 200ms+ 的那一跳。</li>
-        <li>用 <code>ping -n 10</code> 看平均延迟和丢包率；再开手机热点对比一次。</li>
-        <li>算一下：单程时间 × 20 万公里/秒 = 理论最远距离。实际距离比它远，说明什么？</li>
-        <li>最后回答：想把这个国外站变快，你能做的事有哪几件？</li>
+        <li><code>fsutil behavior query disabledeletenotify</code> 确认 TRIM；</li>
+        <li>管理员命令行跑 <code>winsat disk -drive c</code>，抄下随机读与顺序写两行；</li>
+        <li>终极决策题：300 块预算，加内存 / 换更大 SSD / 换 NVMe，你选哪个？</li>
       </ul>
     </div>
   </div>
 
-  <h3>核心代码（就这几行）</h3>
-  <div class="formula"><span class="cm"># 整个模型的核心就是这个加法 —— 在 latency_budget.py 里</span>
-edge = min(rtt // 2, 150) <span class="hl">if</span> cdn <span class="hl">else</span> 0     <span class="cm"># CDN 省的是跨城那段</span>
-r = rtt - edge
-
-stages = [("DNS", r), ("TCP", r)]            <span class="cm"># 各一个来回</span>
-<span class="hl">if</span> https: stages.append(("TLS", r))          <span class="cm"># 再加一个来回</span>
-stages.append(("等首字节", r + server))       <span class="cm"># 一个来回 + 服务器思考</span>
-<span class="cm"># 剩下的下载和渲染，和网络类型基本无关</span></div>
-
-  <div class="callout">
-    <span class="tag">怎么交作业</span>
-    <p>去仓库<strong>开一个 Issue</strong>，标题写「Week03 打卡 · Lv1」。正文贴你的 Timing 表格
-    或脚本输出就行，不用写作文。截图里如果有内网 IP、真实姓名、学号，记得打码。</p>
-  </div>
-</section>
-
-<!-- ============ 09 小结 ============ -->
-<section id="takeaway">
-  <div class="sec-head"><span class="sec-num">09</span><h2>带走三句话</h2></div>
-
-  <ol>
-    <li><strong>网址不是地址，是一个需要翻译的名字。</strong>DNS 把名字换成 IP，路上每一层都在缓存 ——
-    所以「解析生效慢」是别人的缓存没过期，不是系统坏了。</li>
-    <li><strong>慢的大头往往是「来回几次」，不是「数据多少」。</strong>光纤 20ms 意味着服务器在 2000 公里外；
-    CDN 省的是距离，不是带宽；而卫星上网再贵的服务器也救不了。</li>
-    <li><strong>白屏要分段查，不要整体骂。</strong>前面空 = 在排队，中间长 = 服务器在想，
-    后面长 = 文件太大，全都不长还卡 = 你的浏览器在忙。</li>
-  </ol>
-
-  <h3>三道自测</h3>
   <details>
-    <summary>为什么同一个网站，我第一次打开要 2 秒，第二次只要 0.2 秒？</summary>
-    <div class="ans"><p>因为第一次走了全流程：查名字、建连接、上锁、要文件、下载、渲染。第二次这五步里有四步被缓存吃掉了 ——
-    名字记着、连接还热着、文件本地有（<code>304</code> 或 <code>from disk cache</code>），只剩渲染。
-    <strong>这不是「变快了」，是「大部分事没发生」。</strong></p></div>
+    <summary>为什么换了 NVMe 之后，开机好像也没快多少？</summary>
+    <div class="ans"><p>开机时间 = 随机读 + 系统初始化 + 你装的启动项。从 SATA 换 NVMe 只把第一段再压缩了一点，
+    而它本来就只占几秒。开机慢的大头经常是启动项和驱动 —— 先去任务管理器的「启动」标签页关几个，比换盘有效。</p></div>
   </details>
   <details>
-    <summary>我把网站搬到配置高十倍的服务器上，为什么同事还是说慢？</summary>
-    <div class="ans"><p>先看他卡在哪一段。如果他的 TTFB 很长，那是服务器/数据库的问题，换更强的机器确实有用；
-    但如果他的 DNS 和 TLS 就花了两百毫秒（比如人在国外、或者用的是卫星网络），那问题在<strong>距离</strong>上，
-    换服务器一点用都没有 —— 该做的是上 CDN，把内容搬到离他近的地方。</p></div>
+    <summary>机械硬盘是不是就不该买了？</summary>
+    <div class="ans"><p>不是。HDD 单位容量的价格仍然只有 SSD 的几分之一，而且顺序速度其实够用 ——
+    它是天生的「仓库盘」：放电影、备份、冷数据，一年也随机读不了几次。合理配置是「SSD 做系统盘 + HDD 做仓库」。</p></div>
   </details>
   <details>
-    <summary>看到 502 和 404，哪个该找对方、哪个该改自己？</summary>
-    <div class="ans"><p><code>404</code> 是「这个地址没有东西」，通常是你链接写错了或者页面被删了，该改自己。
-    <code>502</code> 是「网关去问后端，后端没应答」，是它的服务挂了，该等对方修。
-    记法就一句：<strong>4 开头是我的问题，5 开头是它的问题。</strong></p></div>
+    <summary>我的 C 盘快满了，为什么删掉几个大文件之后反而更卡了一阵？</summary>
+    <div class="ans"><p>因为删除触发了垃圾回收和后台 TRIM：主控正在腾出、擦除整块整块的空闲空间，这段时间它在加班。
+    等它干完（几分钟到几十分钟，取决于盘的状态），手感会恢复。删完别急着重启，让它把活干完。</p></div>
   </details>
 
   <div class="callout">
-    <span class="tag">下期预告</span>
-    <p>Week 04 候选：<strong>SSD 为什么快</strong>（拆开闪存，看它怎么在没有活动部件的情况下记住 0 和 1）、
-    <strong>程序为什么会崩</strong>（从「容器满了」讲起，看懂最常见的几种报错）、
-    <strong>操作系统到底在干什么</strong>（为什么你能一边听歌一边写文档）。<br />想听哪个，去仓库 Issue 投票。</p>
+    <span class="tag">交作业</span>
+    <p>去仓库 <a href="https://github.com/kinghihido/cs-weekly/issues/new">开一个 Issue</a>，标题写
+    <code>Week04 打卡 · Lv1（或 Lv2 / Lv3）</code>，正文贴截图或数字就行，不用写作文。</p>
   </div>
 </section>
 
@@ -927,252 +713,281 @@ stages.append(("等首字节", r + server))       <span class="cm"># 一个来�
 
 <footer class="wrap">
   <div class="foot-row">
-    <div>
-      <div style="color:var(--ink);font-weight:600;margin-bottom:4px">每周一个计算机小知识 · Week 03</div>
-      <div>爱好者版 · DNS / 握手 / HTTP / CDN / 渲染 与一次访问的时间账单</div>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;gap:10px">
-      <a class="next" href="week-02/index.html"><span style="color:var(--muted)">←</span><span>上期：密码怎么存的</span></a>
-      <a class="next" href="https://github.com/kinghihido/cs-weekly" target="_blank" rel="noopener">
-        <span>GitHub 源码与挑战</span><span style="color:var(--accent)">→</span>
-      </a>
-    </div>
-  </div>
-  <div style="margin-top:26px;padding-top:18px;border-top:1px solid var(--line);font-size:12.5px">
-    本站内容可自由转载，署名即可 · 所有交互演示均在浏览器本地运行，不上传任何数据
+    <a class="next" href="../week-03/index.html"><span style="color:var(--muted)">←</span><span>上期：一个网址，从按下回车到看见页面</span></a>
+    <span>每周一个计算机小知识 · 第 04 期 · 硬件向</span>
   </div>
 </footer>
 
 <script>
 (function(){
-  "use strict";
-  var $ = function(id){ return document.getElementById(id); };
+  'use strict';
 
-  /* ============================================================
-     DEMO 1 · 五站旅程的瀑布图
-     ============================================================ */
-  var RTT = 20, useHttps = true, useCdn = false, useCache = false;
-  var COLOR = {
-    dns:"#2b4ee6", tcp:"#7c3aed", tls:"#0f766e", req:"#b45309",
-    down:"#0891b2", assets:"#64748b", render:"#16a34a", cache:"#0f766e"
+  /* ============ 竞速 ============ */
+  var MEDIA = [
+    {key:'Hdd',  name:'机械硬盘',  seq:120,   iops:100,    color:'#a3702f'},
+    {key:'Sata', name:'SATA 固态', seq:530,   iops:40000,  color:'#2b4ee6'},
+    {key:'Nvme', name:'NVMe 固态', seq:3500,  iops:200000, color:'#0f766e'}
+  ];
+  var RACE = {
+    seq:  {label:'第一场：顺序拷贝 8GB 电影', get:function(m){return 8*1024/m.seq;},
+           lead:'同一场比赛里，机械硬盘跑 68 秒、SATA 15.5 秒、NVMe 2.4 秒 —— 差距约 30 倍，符合直觉。'},
+    rand: {label:'第二场：随机搬 10000 个 4KB 小文件', get:function(m){return 10000/m.iops;},
+           lead:'差距变了：机械硬盘要 100 秒，SATA 固态 0.25 秒，NVMe 0.05 秒 —— 随机部分差了约 2000 倍。'}
   };
+  var raceMode='seq', raceTimer=null, raceT0=0, raceDurs={};
 
-  function buildStages(){
-    var rtt = RTT, list = [];
-
-    if (useCache){
-      list.push({ n:"读本地缓存", t:2, k:"cache" });
-    } else {
-      var save = useCdn ? Math.min(Math.floor(rtt / 2), 150) : 0;
-      var r = rtt - save;
-      list.push({ n:"DNS 解析", t:r, k:"dns" });
-      list.push({ n:"TCP 握手", t:r, k:"tcp" });
-      if (useHttps) list.push({ n:"TLS 握手", t:r, k:"tls" });
-      list.push({ n:"请求 + 首字节", t:r + (useCdn ? 8 : 45), k:"req" });
-      list.push({ n:"下载 HTML", t:useCdn ? 15 : 30, k:"down" });
-    }
-    list.push({ n:"拉取 CSS/JS/图", t:useCdn ? 60 : 120, k:"assets" });
-    list.push({ n:"解析与渲染", t:90, k:"render" });
-    return list;
+  function fmtT(s){
+    if(s<1) return Math.round(s*1000)+' ms';
+    if(s<90) return s.toFixed(1)+' 秒';
+    if(s<5400) return (s/60).toFixed(1)+' 分钟';
+    return (s/3600).toFixed(1)+' 小时';
   }
-
-  var token = 0;
-  function play(){
-    var stages = buildStages();
-    var total = 0, i;
-    for (i = 0; i < stages.length; i++) total += stages[i].t;
-
-    var my = ++token;
-    var box = $("wl");
-    box.innerHTML = "";
-    $("clock").textContent = "0";
-
-    var rows = [], start = 0;
-    for (i = 0; i < stages.length; i++){
-      var st = stages[i];
-      var row = document.createElement("div");
-      row.className = "wl-row";
-      row.innerHTML =
-        '<div class="wl-name">' + st.n + "</div>" +
-        '<div class="wl-track"><div class="wl-bar" style="left:' + (start / total * 100).toFixed(2) +
-          "%;width:" + Math.max(st.t / total * 100, 1.2).toFixed(2) +
-          "%;background:" + COLOR[st.k] + '"></div></div>' +
-        '<div class="wl-ms">' + st.t + "</div>";
-      box.appendChild(row);
-      rows.push({ el:row, cum:(start + st.t) });
-      start += st.t;
-    }
-
-    var step = Math.max(120, Math.min(230, 900 / rows.length));
-    for (i = 0; i < rows.length; i++){
-      (function(r, idx){
-        setTimeout(function(){
-          if (my !== token) return;
-          r.el.classList.add("show");
-          $("clock").textContent = r.cum;
-        }, 90 + idx * step);
-      })(rows[i], i);
-    }
-
-    /* 摘要 */
-    var heaviest = stages[0];
-    for (i = 1; i < stages.length; i++) if (stages[i].t > heaviest.t) heaviest = stages[i];
-    if (my === token){
-      $("wlSum").innerHTML = "合计 <strong>" + total + " ms</strong>　·　最重的一段是「" +
-        heaviest.n + "」（" + heaviest.t + " ms，占 " +
-        Math.round(heaviest.t / total * 100) + "%）";
-    }
-
-    /* 一句话解释 */
-    var note;
-    if (useCache){
-      note = "第二次访问：网络那几行全被缓存吃掉了，只剩两行。缓存不是让事情变快，是让事情不用发生。";
-    } else if (RTT >= 500){
-      note = "卫星上网：步骤一步没少，但每个来回都要上天下地。" + (useCdn ? "CDN 只省掉一小段跨城距离，救不了最后一公里。" : "开一下 CDN 试试，看能省多少。");
-    } else if (useCdn){
-      note = "CDN 把服务器搬到了你隔壁：握手和首字节都变短了。但「拉取资源」和「渲染」这两段，它管不着。";
-    } else {
-      note = "首次访问，五站全走一遍。试试打开 CDN、或者改成卫星网络，看哪一段先变。";
-    }
-    $("wlNote").textContent = note;
-  }
-
-  var nets = $("netPills").querySelectorAll(".pill");
-  function bindNet(){
-    for (var i = 0; i < nets.length; i++){
-      (function(btn){
-        btn.addEventListener("click", function(){
-          for (var k = 0; k < nets.length; k++) nets[k].classList.remove("active");
-          btn.classList.add("active");
-          RTT = parseInt(btn.getAttribute("data-rtt"), 10);
-          play();
-        });
-      })(nets[i]);
-    }
-  }
-  bindNet();
-
-  function bindTg(id, get, set){
-    $(id).addEventListener("click", function(){
-      set(!get());
-      this.classList.toggle("on", get());
-      play();
+  function raceReset(){
+    if(raceTimer) cancelAnimationFrame(raceTimer);
+    raceTimer=null;
+    MEDIA.forEach(function(m){
+      document.getElementById('bar'+m.key).style.width='0%';
+      var ms=document.getElementById('ms'+m.key);
+      ms.textContent='—'; ms.classList.remove('win');
     });
+    document.getElementById('raceClock').textContent='0.0';
+    document.getElementById('btnRace').disabled=false;
   }
-  bindTg("tgHttps", function(){ return useHttps; }, function(v){ useHttps = v; });
-  bindTg("tgCdn", function(){ return useCdn; }, function(v){ useCdn = v; });
-  bindTg("tgCache", function(){ return useCache; }, function(v){ useCache = v; });
-  $("btnReplay").addEventListener("click", play);
-  play();
-
-  /* ============================================================
-     DEMO 2 · DNS 的六层问路
-     ============================================================ */
-  var DNS = [
-    { n:"1 · 浏览器缓存", d:"Chrome 自己记着上次的答案", ms:0.2 },
-    { n:"2 · 系统缓存 / hosts", d:"操作系统也记一份；hosts 文件能把域名写死", ms:0.5 },
-    { n:"3 · 递归解析器", d:"运营商给的，或你设的 8.8.8.8 / 223.5.5.5，替你跑腿", ms:5 },
-    { n:"4 · 根服务器 .", d:"只回答一句：去问 .io 的服务器", ms:30 },
-    { n:"5 · 顶级域 .io", d:"回答：去问 github.io 的权威服务器", ms:30 },
-    { n:"6 · 权威 DNS", d:"这里才真正存着 IP，并说「这个答案可以记 300 秒」", ms:30 }
-  ];
-
-  var dnsToken = 0, dnsTimer = null;
-  function dnsRender(rows, verdict, totalText){
-    var box = $("dnsList");
-    box.innerHTML = "";
-    for (var i = 0; i < rows.length; i++){
-      var r = rows[i];
-      var el = document.createElement("div");
-      el.className = "dns-row" + (r.hit ? " hit" : "");
-      el.innerHTML = '<div class="dns-n">' + r.n + "</div>" +
-        '<div class="dns-d">' + r.d + "</div>" +
-        '<div class="dns-ms">' + r.ms + " ms</div>";
-      box.appendChild(el);
-      (function(node, idx){
-        setTimeout(function(){ node.classList.add("show"); }, 60 + idx * 260);
-      })(el, i);
-    }
-    $("dnsVerdict").textContent = verdict;
-    $("dnsTotal").textContent = totalText;
+  function raceSet(mode){
+    raceMode=mode;
+    document.getElementById('tgSeq').classList.toggle('on', mode==='seq');
+    document.getElementById('tgRand').classList.toggle('on', mode==='rand');
+    raceReset();
   }
-
-  $("btnResolve").addEventListener("click", function(){
-    var sum = 0;
-    var rows = DNS.map(function(s){ sum += s.ms; return s; });
-    dnsRender(rows, "第一次访问：六层全问一遍", Math.round(sum));
-  });
-
-  $("btnAgain").addEventListener("click", function(){
-    setTimeout(function(){
-      dnsRender(
-        [{ n:"1 · 浏览器缓存", d:"答案还在，TTL 还没到 —— 后面的五层一层都不用问", ms:0.2, hit:true }],
-        "再访问一次：直接命中，0 毫秒",
-        "0.2"
-      );
-    }, 40);
-  });
-
-  /* ============================================================
-     DEMO 3 · 症状自查
-     ============================================================ */
-  var DX = [
-    {
-      t:"一直转圈，白屏很久才出来",
-      why:"请求已经发出去了，但对方迟迟不给第一个字节（TTFB 高）。网络前几段可能是好的。",
-      how:"F12 → Network → 点那个 HTML 请求 → Timing → 看 Waiting (TTFB)。超过 500ms 就是服务器在思考。",
-      dont:"别急着换 DNS、换宽带、清缓存 —— 那两段可能各自只花了 20 毫秒。"
-    },
-    {
-      t:"页面骨架出来了，图片一张张蹦",
-      why:"HTML 很快，慢在后续资源：图片太大、没走 CDN、或者请求太多在排队。",
-      how:"Network 里按 Size 排序，看最大的几个文件；再看 Content Download 和 Queueing 的时长。",
-      dont:"别怪服务器 —— 它早就把页面给你了，是材料还没搬完。"
-    },
-    {
-      t:"只有我打不开，别人都正常",
-      why:"问题在你这台机器或这条线路上：本地 DNS 缓存、hosts 文件、代理/VPN、或者校园网策略。",
-      how:"nslookup 域名看解析结果；换手机热点试一次；把代理关掉再试。",
-      dont:"别反复清浏览器缓存 —— 「找不到服务器」和缓存关系不大。"
-    },
-    {
-      t:"第一次慢，刷新一下就飞快",
-      why:"缓存生效了。这不是故障，是设计 —— 网络那几段根本没发生。",
-      how:"Network 里看状态码 304、或者 Size 那栏写着 from disk cache / from memory cache。",
-      dont:"别为了「干净」天天清缓存，那等于把最有效的一层优化手动删掉。"
-    },
-    {
-      t:"国内网站都快，国外的特别慢",
-      why:"跨境链路的往返时间是 100 毫秒起，而这条路要来回好几次；再加上国际出口拥塞。",
-      how:"tracert 看第几跳从 20ms 跳到 200ms（那就是出国的那一跳）；ping 看丢包率。",
-      dont:"别指望「加速软件」改物理距离，它只能改路由或者用代理缓存。"
-    },
-    {
-      t:"打开挺快，但一滚动就卡",
-      why:"这不是网络问题，是渲染问题：主线程被 JS、大图解码或者复杂样式占住了。",
-      how:"Performance 面板录 5 秒，看有没有长任务（Long Task）、有没有掉帧。",
-      dont:"别再优化下载体积了，瓶颈不在那 —— 换成更快的网也一样卡。"
-    }
-  ];
-
-  function showDx(i){
-    var d = DX[i];
-    $("dxTitle").textContent = d.t;
-    $("dxWhy").textContent = d.why;
-    $("dxHow").textContent = d.how;
-    $("dxDont").textContent = d.dont;
-  }
-  var dxPills = $("dxPills").querySelectorAll(".pill");
-  for (var d = 0; d < dxPills.length; d++){
-    (function(btn){
-      btn.addEventListener("click", function(){
-        for (var k = 0; k < dxPills.length; k++) dxPills[k].classList.remove("active");
-        btn.classList.add("active");
-        showDx(parseInt(btn.getAttribute("data-i"), 10));
+  function raceRun(){
+    raceReset();
+    document.getElementById('btnRace').disabled=true;
+    var spec=RACE[raceMode];
+    document.getElementById('raceLead').textContent=spec.label+' —— 结果见下方注释与成绩单。';
+    var times={};
+    var anim={};
+    MEDIA.forEach(function(m){
+      times[m.key]=spec.get(m);
+      anim[m.key]=Math.min(10, Math.max(0.6, times[m.key]*0.15));
+    });
+    var animMax=Math.max(anim.Hdd, anim.Sata, anim.Nvme);
+    var simMax=Math.max(times.Hdd, times.Sata, times.Nvme);
+    var speed=simMax/animMax;                 // 动画 1 秒 = 现实 speed 秒
+    raceT0=performance.now();
+    function frame(now){
+      var el=(now-raceT0)/1000, done=true;
+      MEDIA.forEach(function(m){
+        var p=Math.min(1, el/anim[m.key]);
+        document.getElementById('bar'+m.key).style.width=(p*100)+'%';
+        if(p<1){done=false;}
+        var ms=document.getElementById('ms'+m.key);
+        if(el>=anim[m.key]){
+          ms.textContent=fmtT(times[m.key]);
+          if(times[m.key]!==simMax){ms.classList.add('win');}
+        } else {
+          ms.textContent='…';
+        }
       });
-    })(dxPills[d]);
+      document.getElementById('raceClock').textContent=Math.min(simMax, el*speed).toFixed(simMax<5?3:1);
+      if(!done){ raceTimer=requestAnimationFrame(frame); }
+      else{
+        var leadEl=document.getElementById('raceLead');
+        if(raceMode==='seq'){
+          leadEl.innerHTML=RACE.seq.lead;
+        } else {
+          leadEl.innerHTML='机械硬盘单独跑 <strong>'+fmtT(times.Hdd)+'</strong>；NVMe 只要 <strong>'+
+            fmtT(times.Nvme)+'</strong> —— 随机部分差了约 <strong>2000 倍</strong>。「换固态电脑变快」，主要就是这一行的功劳。';
+        }
+        document.getElementById('btnRace').disabled=false;
+      }
+    }
+    raceTimer=requestAnimationFrame(frame);
   }
-  showDx(0);
+  document.getElementById('tgSeq').addEventListener('click',function(){raceSet('seq');});
+  document.getElementById('tgRand').addEventListener('click',function(){raceSet('rand');});
+  document.getElementById('btnRace').addEventListener('click',raceRun);
+
+  /* ============ 唱片机 ============ */
+  var PL_FILES=[
+    {ring:0,ang:15},{ring:0,ang:105},{ring:0,ang:200},{ring:0,ang:290},
+    {ring:1,ang:60},{ring:1,ang:150},{ring:1,ang:235},{ring:1,ang:330}
+  ];
+  var RING_R=[58,95];
+  var plMode='hdd', plBusy=false, plDone=0, plTotal=0, plLast=null;
+
+  function buildPlatter(){
+    var g=document.getElementById('plFiles');
+    g.innerHTML='';
+    PL_FILES.forEach(function(f,i){
+      var r=RING_R[f.ring], a=f.ang*Math.PI/180;
+      var x=150+r*Math.sin(a), y=150-r*Math.cos(a);
+      var c=document.createElementNS('http://www.w3.org/2000/svg','g');
+      c.setAttribute('class','pl-file');
+      c.dataset.idx=String(i);
+      c.innerHTML='<circle cx="'+x+'" cy="'+y+'" r="13" fill="#fff" stroke="#767d8a" stroke-width="1.5"/>'+
+        '<text x="'+x+'" y="'+(y+3.5)+'" text-anchor="middle" font-size="9" font-family="monospace" fill="#3d424d">F'+(i+1)+'</text>';
+      g.appendChild(c);
+    });
+    g.querySelectorAll('.pl-file').forEach(function(node){
+      node.addEventListener('click',function(){ plClick(parseInt(node.dataset.idx,10)); });
+    });
+    document.getElementById('armGroup').style.transform='rotate(0deg)';
+  }
+  function armTo(f, durMs){
+    var arm=document.getElementById('armGroup');
+    arm.style.transitionDuration=Math.max(0.12, Math.min(0.9, durMs/1000))+'s';
+    arm.style.transform='rotate('+f.ang+'deg)';
+  }
+  function plClick(i){
+    if(plBusy || PL_FILES[i].doneFlag) return;
+    plBusy=true;
+    var node=document.querySelectorAll('.pl-file')[i];
+    var f=PL_FILES[i];
+    var ms;
+    if(plMode==='hdd'){
+      var seek=(plLast===null?1:Math.abs(f.ring-plLast.ring)>0?4:1);
+      var rot=(plLast===null?4:Math.abs(f.ang-plLast.ang)/360*8.33+1);
+      ms=Math.round(seek+rot);
+    } else { ms=0.05; }
+    armTo(f, plMode==='hdd'?ms*100:120);
+    setTimeout(function(){
+      node.classList.add('done');
+      PL_FILES[i].doneFlag=true;
+      plDone++; plTotal+=ms; plLast={ring:f.ring,ang:f.ang};
+      var log=document.getElementById('plLog');
+      var avg=plTotal/plDone;
+      if(plMode==='hdd'){
+        log.innerHTML='取 F'+(i+1)+'：摆臂 + 等盘转 = <b>'+ms+' ms</b>（已完成 '+plDone+'/8，累计 <span class="big">'+plTotal.toFixed(1)+' ms</span>）';
+        if(plDone===8){
+          log.innerHTML+='。<br>8 次乱序取文件花了 <span class="big">'+plTotal.toFixed(0)+' ms</span> —— 切到 SSD 模式重置后点同一圈，对比一下。';
+        }
+      } else {
+        log.innerHTML='取 F'+(i+1)+'：<b>0.05 ms</b>，一句话的事（已完成 '+plDone+'/8）。<br>SSD 没有「走到那里」这个动作，任何地址都是隔壁。';
+      }
+      plBusy=false;
+    }, Math.max(220, Math.min(900, ms*100)));
+  }
+  function plReset(){
+    plDone=0; plTotal=0; plLast=null; plBusy=false;
+    PL_FILES.forEach(function(f){f.doneFlag=false;});
+    document.querySelectorAll('.pl-file').forEach(function(n){n.classList.remove('done');});
+    document.getElementById('armGroup').style.transform='rotate(0deg)';
+    document.getElementById('plLog').textContent='已重置。随便乱点盘面上的 8 个点。';
+  }
+  document.getElementById('modeHdd').addEventListener('click',function(){
+    plMode='hdd'; this.classList.add('active');
+    document.getElementById('modeSsd').classList.remove('active'); plReset();
+  });
+  document.getElementById('modeSsd').addEventListener('click',function(){
+    plMode='ssd'; this.classList.add('active');
+    document.getElementById('modeHdd').classList.remove('active'); plReset();
+  });
+  document.getElementById('plReset').addEventListener('click',plReset);
+  buildPlatter();
+
+  /* ============ 块擦除 ============ */
+  var BLK_N=4, CELL_N=8;
+  var blk=Array.apply(null,Array(BLK_N)).map(function(){return Array.apply(null,Array(CELL_N)).map(function(){return 0;});});
+  var stErase=0, stMove=0, stCost=0;
+
+  function renderBlk(){
+    var g=document.getElementById('blkGrid');
+    g.innerHTML='';
+    blk.forEach(function(cells,bi){
+      var d=document.createElement('div');
+      d.className='blk'; d.id='blk'+bi;
+      var tag=document.createElement('div');
+      tag.className='blk-tag'; tag.textContent='块 '+bi;
+      var cd=document.createElement('div');
+      cd.className='cells';
+      cells.forEach(function(v,ci){
+        var c=document.createElement('div');
+        c.className='cell'+(v===1?' full':'')+(v===2?' moving':'')+(v===3?' new':'');
+        c.id='c'+bi+'_'+ci;
+        cd.appendChild(c);
+      });
+      d.appendChild(tag); d.appendChild(cd);
+      g.appendChild(d);
+    });
+    var free=0;
+    blk.forEach(function(cells){cells.forEach(function(v){if(v===0)free++;});});
+    document.getElementById('stFree').textContent=free;
+    document.getElementById('stErase').textContent=stErase;
+    document.getElementById('stMove').textContent=stMove;
+    document.getElementById('stCost').textContent=stCost.toFixed(1);
+    return free;
+  }
+  function logBlk(html){ document.getElementById('blkLog').innerHTML=html; }
+
+  function pickEmpty(){ var opts=[]; blk.forEach(function(cells,bi){cells.forEach(function(v,ci){if(v===0)opts.push([bi,ci]);});});
+    return opts.length?opts[Math.floor(Math.random()*opts.length)]:null; }
+  function pickFull(){ var opts=[]; blk.forEach(function(cells,bi){cells.forEach(function(v,ci){if(v===1)opts.push([bi,ci]);});});
+    return opts.length?opts[Math.floor(Math.random()*opts.length)]:null; }
+
+  function doWrite(){
+    var free=renderBlk();
+    var spot=pickEmpty();
+    if(!spot){ logBlk('盘满了：一块闪存没有空页就写不进 —— 对应现实里「SSD 塞满后写入速度掉到谷底」。先重置或删页。'); return; }
+    blk[spot[0]][spot[1]]=3;
+    renderBlk();
+    stCost+=0.1;
+    logBlk('新写入 1 页：<b>0.1 ms</b>，直接往空格上补一笔，完事。这就是「写」的快路径。');
+    renderBlk();
+    setTimeout(function(){ if(blk[spot[0]][spot[1]]===3){blk[spot[0]][spot[1]]=1; renderBlk();} },900);
+  }
+
+  function doRewrite(){
+    var spot=pickFull();
+    if(!spot){ logBlk('还没有已写入的页。先「写入 1 页」几次，再来改写。'); return; }
+    var bi=spot[0], ci=spot[1];
+    var others=[];
+    blk[bi].forEach(function(v,ci2){ if(v===1 && ci2!==ci) others.push(ci2); });
+    var freeBefore=renderBlk();
+    var cost=0.1+3.0, moved=0, extra='';
+    if(others.length){
+      moved=others.length; cost+=moved*0.3;
+      if(freeBefore<moved){ extra='<br>空闲页不足以腾挪 —— 主控只能先擦别的块硬挤空间，现实中这种情况就是「装满后的卡顿感」。'; cost+=3; }
+    }
+    var self=0; // eslint-disable-line
+    // 动画：目标块变红 → 搬家页闪黄 → 落位
+    var blkEl=document.getElementById('blk'+bi);
+    blkEl.classList.add('erasing');
+    logBlk('改写 块'+bi+' 第'+ci+'页 → 先把同块 <b>'+moved+'</b> 页有效数据搬家（'+(moved*0.3).toFixed(1)+
+      ' ms）→ 整块擦除（3 ms）→ 写回新数据（0.1 ms）＝ <b>'+cost.toFixed(1)+' ms</b>。'+
+      (moved>0?'新写入只要 0.1 ms，这次是它的 '+Math.round(cost/0.1)+' 倍。':'这个块没有别的有效页，只需擦除，还算轻快。')+extra);
+    setTimeout(function(){
+      others.forEach(function(ci2){ blk[bi][ci2]=2; });
+      renderBlk();
+      setTimeout(function(){
+        // 搬家：黄页挪去空位，整块变空
+        others.forEach(function(ci2){ blk[bi][ci2]=0; });
+        others.forEach(function(){ var dst=pickEmpty(); if(dst) blk[dst[0]][dst[1]]=1; });
+        stErase++; stMove+=moved; stCost+=cost;
+        blk[bi][ci]=3;
+        renderBlk();
+        blkEl.classList.remove('erasing');
+        setTimeout(function(){ if(blk[bi][ci]===3){blk[bi][ci]=1; renderBlk();} },900);
+      },700);
+    },350);
+  }
+
+  function doFill(){
+    var n=0;
+    while(true){ var s=pickEmpty(); if(!s) break; blk[s[0]][s[1]]=1; n++; }
+    renderBlk();
+    logBlk('一口气塞满 '+n+' 页，空闲页 = <b>0</b>。接下来再点「改写 1 页」，感受一下没有腾挪空间时主控有多难受 —— 这就是「SSD 别装满」的全部理由。');
+  }
+  function doBlkReset(){
+    blk=Array.apply(null,Array(BLK_N)).map(function(){return Array.apply(null,Array(CELL_N)).map(function(){return 0;});});
+    stErase=0; stMove=0; stCost=0;
+    renderBlk();
+    logBlk('已重置。先写入几页，再改写其中一页，盯住「擦除次数」。');
+  }
+  document.getElementById('btnWrite').addEventListener('click',doWrite);
+  document.getElementById('btnRewrite').addEventListener('click',doRewrite);
+  document.getElementById('btnFill').addEventListener('click',doFill);
+  document.getElementById('btnBlkReset').addEventListener('click',doBlkReset);
+  renderBlk();
 })();
 </script>
 </body>
