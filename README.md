@@ -27,8 +27,9 @@
 | 02 | 你的密码，网站到底怎么存的 | 指纹（哈希）、加盐、慢哈希，以及为什么网站只能让你「重置密码」 | [week-02](week-02/README.md) | [Lv1-3](week-02/CHALLENGE.md) |
 | 03 | 一个网址，从按下回车到看见页面 | DNS / 握手 / HTTP / CDN / 渲染，把打开网页的 0.4 秒拆成五段 | [week-03](week-03/README.md) | [Lv1-3](week-03/CHALLENGE.md) |
 | 04 | SSD 为什么快 | 顺序 30 倍、随机 2000 倍：寻道延迟、并行收银台、块擦除与 TRIM | [week-04](week-04/README.md) | [Lv1-3](week-04/CHALLENGE.md) |
+| 05 | 程序为什么会崩 | 闪退 / 被处决 / 蓝屏三种关门姿势，五种常见死法与操作系统四步收尸 | [week-05](week-05/README.md) | [Lv1-3](week-05/CHALLENGE.md) |
 
-后续候选：程序为什么会崩、操作系统到底在干什么、显卡与 AI 训练。
+后续候选：操作系统到底在干什么、显卡与 AI 训练、Wi-Fi 为什么会慢。
 想听哪个，开 Issue 投票。
 
 ## 快速开始
@@ -41,30 +42,31 @@ cd cs-weekly
 本期讲义有两种读法：
 
 1. **直接看网页**：双击 `index.html`（内含三个可点击的小演示，不需要联网、不需要服务器，所有计算在浏览器本地完成）。
-2. **看 Markdown 版**：[`week-04/README.md`](week-04/README.md)。
+2. **看 Markdown 版**：[`week-05/README.md`](week-05/README.md)。
 
-## 本期速览（Week 04）
+## 本期速览（Week 05）
 
 | 概念 | 一句话记住 |
 | --- | --- |
-| 顺序 vs 随机 | 顺序速度决定「搬箱子」，随机速度决定「日常手感」；HDD 与 NVMe 顺序差 30 倍，随机差 2000 倍 |
-| 机械硬盘 | 寻道（摆臂几 ms）+ 旋转等待（平均半圈）；对 CPU 来说等一次寻道等于人类等三个星期 |
-| 固态硬盘 | 没有任何需要先「走到」那里才能干活的东西；读哪格只是问一句电还在不在 |
-| 接口 | SATA 是给 HDD 设计的老车道（600 MB/s 封顶）；NVMe 走 PCIe，限速牌撕掉 |
-| 并行 | SSD 的顺序速度靠「多芯片多通道」堆出来 —— 超市多开几个收银台 |
-| 块擦除 | 能按「页」写、只能按「块」擦；改一页要先搬一串家再擦一整块 → 装满就慢 |
-| 寿命 | TBW 是终身写入量，日用十年摸不到线；「SSD 用几年会坏」对普通人基本是谣言 |
-| TRIM / SLC 缓存 | TRIM 让删除真的生效；SLC 缓存解释「拷到一半速度突然掉」 |
+| 崩的到底是什么 | 程序是操作系统内存里的一间工坊，「崩了」= 这间工坊被迫关门 |
+| 三种关门姿势 | 闪退（自己认输）、被处决（OS 击毙）、蓝屏（内核出事整机重启）；前两种占 99% |
+| 报错怎么读 | 从下往上：最后一行是死因，上面那坨是案发路线（调用栈） |
+| 五种死法 | 空指针 / 栈溢出 / 内存泄漏→OOM / 死锁 / 竞态条件 |
+| 崩 vs 卡 vs 坏数据 | 闪退=处决、卡死=死锁（CPU 占用接近 0）、数据悄悄错=竞态（最阴险，不吭声） |
+| OS 收尸四步 | 冻结现场 → 写 crash dump（尸检报告）→ 回收内存与文件 → 弹窗公告 |
+| 崩溃弹窗 | 「发送错误报告」收集的就是 crash dump，厂商靠它定位是哪行代码的问题 |
+| 实用自查 | `perfmon /rel` 看死亡台账、`eventvwr` 看事件日志、`%LOCALAPPDATA%\CrashDumps` 找尸检文件 |
 
-**核心句（唯一需要记的一行）**：SSD 赢在日常手感，根源是它没有机械部件 —— 快，是因为没有东西需要先「走到」那里。
+**核心句（唯一需要记的一行）**：程序崩了，操作系统毫发无伤 —— 它是唯一活着给进程收尸的那个。
 
 本地跑参考实现（零依赖）：
 
 ```bash
-cd week-04
-python copy_time.py                              # 一张复制账单：顺序时间 + 随机时间
-python copy_time.py --media hdd --size 2 --files 10000
-python test_copy_time.py                         # 7 个行为测试
+cd week-05
+python crash_zoo.py                    # 参观全部五种死法（每次崩溃都被拦下）
+python crash_zoo.py --kind recurse     # 单看「栈溢出」
+python crash_zoo.py --real index       # 来真的：一次真崩溃（安全，只是退出）
+python test_crash_zoo.py               # 10 个行为测试
 ```
 
 ## 参与
@@ -98,10 +100,17 @@ cs-weekly/
 │   ├── test_latency_budget.py
 │   └── submissions/
 ├── week-04/
+│   ├── index.html          # 第 04 期交互讲义（存档）
 │   ├── README.md           # 第 04 期讲义（SSD 为什么快）
 │   ├── CHALLENGE.md        # 本周挑战（硬盘身份与速度体检）
 │   ├── copy_time.py        # 复制账单参考实现（零依赖）
 │   ├── test_copy_time.py
+│   └── submissions/
+├── week-05/
+│   ├── README.md           # 第 05 期讲义（程序为什么会崩）
+│   ├── CHALLENGE.md        # 本周挑战（电脑死亡档案调查）
+│   ├── crash_zoo.py        # 崩溃动物园参考实现（零依赖）
+│   ├── test_crash_zoo.py
 │   └── submissions/
 ├── archive/
 │   └── bloom-filter/       # 旧版第 01 期（布隆过滤器，技术向，留档）
