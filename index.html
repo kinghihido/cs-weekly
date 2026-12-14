@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>第 05 期 · 程序为什么会崩 —— 每次崩溃都有现场</title>
-<meta name="description" content="每周一个计算机小知识 · 第 05 期（爱好者版）：程序为什么崩溃 —— 闪退、被处决、资源枯竭与蓝屏的三种关门姿势，如何读崩溃日志，五种常见死法，以及操作系统的收尸流程。含崩溃现场模拟器、报错阅读器与症状自查器。" />
+<title>第 06 期 · 操作系统到底在干什么 —— 它是电脑的「大管家」</title>
+<meta name="description" content="每周一个计算机小知识 · 第 06 期（爱好者版）：操作系统到底在干什么 —— 进程调度与时间片、虚拟内存与换页、文件系统与驱动、开机流程。含 CPU 轮转剧场、虚拟内存映射器与四部门自查器。" />
 <meta property="og:title" content="计算机小知识 · 每周一条" />
-<meta property="og:description" content="给爱好者的计算机常识课：每期讲清一个天天在用但说不明白的东西。第 05 期：程序为什么会崩。" />
+<meta property="og:description" content="给爱好者的计算机常识课：每期讲清一个天天在用但说不明白的东西。第 06 期：操作系统到底在干什么。" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://kinghihido.github.io/cs-weekly/" />
 <style>
@@ -168,47 +168,74 @@
   .dx-line.now b{color:var(--accent)}
   .dx-line.no b{color:var(--danger)}
 
-  /* ---- 崩溃现场模拟器 ---- */
-  .scene-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
-  .scene-badge{
-    font-family:var(--mono);font-size:12px;padding:3px 10px;border-radius:999px;
-    background:var(--danger-soft);color:var(--danger);border:1px solid #f3c8c8;white-space:nowrap;
+  /* ---- CPU 轮转剧场 ---- */
+  .sched-ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:16px}
+  .sched-ctl label{font-size:14px;color:var(--ink-2)}
+  .sched-ctl input[type=range]{flex:1 1 200px;accent-color:var(--accent)}
+  .qbadge{
+    font-family:var(--mono);font-size:13px;background:var(--accent);color:#fff;
+    border-radius:6px;padding:3px 10px;white-space:nowrap;
   }
-  .scene-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
-  .scene-verdict{
-    flex:1 1 260px;font-size:14.5px;color:var(--ink-2);line-height:1.7;min-width:220px;
+  .gantt{display:flex;width:100%;height:52px;border-radius:8px;overflow:hidden;border:1px solid var(--line-2);background:#fbfaf7}
+  .gseg{
+    display:flex;align-items:center;justify-content:center;position:relative;
+    font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;
+    border-right:1px solid rgba(255,255,255,.35);transition:.18s;cursor:default;min-width:0;
   }
-  .scene-verdict strong{color:var(--ink)}
+  .gseg:last-child{border-right:0}
+  .gseg.playing{outline:3px solid #14161b;outline-offset:-3px;filter:brightness(1.12);z-index:2}
+  .seg-browser{background:#2b4ee6}
+  .seg-music{background:#0f766e}
+  .seg-download{background:#b45309}
+  .gseg .dur{position:absolute;bottom:2px;font-size:9px;opacity:.85;font-weight:400}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--ink-2)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .metric{
+    border:1px solid var(--line);border-radius:10px;background:#fbfaf7;padding:12px 14px;
+  }
+  .metric .ml{font-size:11.5px;letter-spacing:.06em;color:var(--muted)}
+  .metric .mv{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--ink);line-height:1.4}
+  .metric .mv small{font-size:12px;color:var(--muted);font-weight:400}
 
-  /* ---- 崩溃日志阅读器 ---- */
-  .tb-tabs{display:flex;gap:8px;margin-bottom:14px}
-  .tb-term{
-    font-family:var(--mono);font-size:13.5px;background:#1b1e25;color:#e9e6dd;
-    border-radius:12px;padding:14px 16px;margin:0;line-height:1.9;white-space:pre-wrap;
+  /* ---- 虚拟内存映射器 ---- */
+  .vm-toggle{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:14px}
+  .switch{
+    appearance:none;width:46px;height:26px;border-radius:999px;border:1px solid var(--line-2);
+    background:#e5e2d9;position:relative;cursor:pointer;transition:.2s;flex:none;
   }
-  .tb-line{display:block;cursor:pointer;border-radius:5px;padding:1px 8px;margin:1px -8px;transition:background .12s}
-  .tb-line:hover{background:rgba(255,255,255,.08)}
-  .tb-line.sel{background:rgba(255,212,138,.18);outline:1px solid rgba(255,212,138,.45)}
-  .tb-line.guilty{background:rgba(185,28,28,.28);outline:1px solid rgba(239,106,106,.55)}
-  .tb-anno{
-    border:1px solid var(--line);border-radius:10px;background:#fbfaf7;
-    padding:12px 14px;margin-top:12px;font-size:14px;color:var(--ink-2);line-height:1.75;min-height:64px;
+  .switch::after{
+    content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s;
   }
-  .tb-anno b{color:var(--accent)}
-  .tb-anno .no-sel{color:var(--muted)}
-
-  /* ---- 死法卡片 ---- */
-  .deaths{display:grid;gap:12px;margin:24px 0}
-  .death{
-    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;
-    box-shadow:var(--shadow);display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:baseline;
+  .switch.on{background:var(--danger);border-color:var(--danger)}
+  .switch.on::after{left:22px}
+  .vm-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .vm-col h4{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-family:var(--mono)}
+  .vm-group{margin-bottom:14px}
+  .vm-group .gl{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin-bottom:6px}
+  .vm-boxes{display:flex;flex-wrap:wrap;gap:6px}
+  .vm-box{
+    font-family:var(--mono);font-size:12px;border:1px solid var(--line-2);background:#fff;
+    border-radius:7px;padding:8px 10px;cursor:pointer;transition:.15s;color:var(--ink-2);
   }
-  .death .dn{
-    font-family:var(--serif);font-size:17px;font-weight:700;white-space:nowrap;
+  .vm-box:hover{border-color:var(--ink)}
+  .vm-box.sel{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .vm-box.disk{border-style:dashed;border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
+  .vm-frames{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .vm-frame{
+    font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:7px;
+    padding:9px 4px;text-align:center;background:#fbfaf7;color:var(--muted);transition:.15s;
   }
-  .death .dn i{font-style:normal;color:var(--danger);font-family:var(--mono);font-size:12px;margin-right:8px}
-  .death .ds{grid-column:2;font-size:14.5px;color:var(--ink-2);line-height:1.75}
-  .death .dg{grid-column:2;font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .vm-frame .fi{display:block;font-size:10px;opacity:.6}
+  .vm-frame.used{background:var(--ok-soft);border-color:#bfe0d8;color:var(--ok)}
+  .vm-frame.hi{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);color:var(--accent);background:var(--accent-soft)}
+  .vm-detail{
+    border:1px solid var(--line);border-radius:10px;background:#fbfaf7;padding:12px 14px;
+    margin-top:16px;font-size:14px;color:var(--ink-2);line-height:1.7;min-height:52px;
+  }
+  .vm-detail b{color:var(--accent)}
+  .vm-detail .warn{color:var(--danger)}
 
   /* ---- 挑战 ---- */
   .levels{display:grid;gap:14px;margin:24px 0}
@@ -252,8 +279,8 @@
     .demo-body{padding:14px}
     .dx-line{grid-template-columns:1fr;gap:0}
     .dx-line b{padding-top:6px}
-    .death{grid-template-columns:1fr}
-    .death .ds,.death .dg{grid-column:1}
+    .metrics{grid-template-columns:1fr}
+    .vm-cols{grid-template-columns:1fr}
   }
 </style>
 </head>
@@ -264,309 +291,270 @@
   <div class="topbar-inner">
     <div class="brand"><span class="brand-dot"></span>每周一个计算机小知识</div>
     <nav class="navlinks">
-      <a href="#scene">现场</a>
-      <a href="#will">遗嘱</a>
-      <a href="#deaths">死法</a>
-      <a href="#after">收尸</a>
-      <a href="#check">自查</a>
+      <a href="#identity">身份</a>
+      <a href="#timeslice">时间片</a>
+      <a href="#vmem">虚拟内存</a>
+      <a href="#files">文件与设备</a>
+      <a href="#departments">分工</a>
       <a href="#challenge">挑战</a>
     </nav>
   </div>
 </div>
 
 <header class="hero wrap">
-  <div class="kicker"><span class="num">05</span> Week 05 · Why Programs Crash</div>
-  <h1>程序为什么会崩 —— <em>每次崩溃都有现场</em></h1>
+  <div class="kicker"><span class="num">06</span> Week 06 · What the OS Actually Does</div>
+  <h1>操作系统到底在干什么 —— <em>它是电脑的「大管家」</em></h1>
   <p class="lede">
-    游戏正打到一半，窗口直接消失；浏览器开了一天，越来越卡，最后一起带走；
-    或者整块屏幕突然变蓝 —— 「崩溃」看起来像玄学，其实每一次都有现场、有死因、有档案。
-    这期把崩溃拆开：谁在什么时候做的决定、报错信息怎么读才不浪费、五种最常见的死法，
-    以及程序死后那一秒钟，操作系统在忙着收尸。
+    你同时开着微信、浏览器和音乐，它们都想要同一颗 CPU、同一块内存、同一个键盘。
+    是谁在决定谁先用、用多久、谁别碰谁？答案是操作系统 —— 一个你从来看不见，却时刻在替你跑腿、又当裁判的「大管家」。
+    这期把它请到台前，拆开它管CPU、内存、文件、设备这四件事。
   </p>
   <div class="meta">
     <span>📖 阅读 <b>约 20 分钟</b></span>
     <span>🧩 本周挑战 <b>3 个任务</b></span>
     <span>💻 代码量 <b>0 行也能做</b></span>
-    <span>🔧 工具 <b>可靠性监视器 + 任务管理器</b></span>
+    <span>🔧 工具 <b>任务管理器</b></span>
   </div>
 </header>
 
 <main class="wrap">
 
-<!-- ============ 00 scene ============ -->
-<section id="scene">
-  <div class="sec-head"><span class="sec-num">00</span><h2>先说清楚：「崩」的到底是什么</h2></div>
+<!-- ============ 00 identity ============ -->
+<section id="identity">
+  <div class="sec-head"><span class="sec-num">00</span><h2>先给操作系统一个身份：它不干活，它管干活的人</h2></div>
 
   <p>
-    程序运行时不是一段飘在空中的文字，而是操作系统内存里的一间<strong>工坊</strong>：
-    代码是墙上的操作手册，变量是桌上的草稿纸，进来的请求是一件件活儿。
-    「程序崩了」翻译成人话只有一句：<strong>这间工坊被迫关门了。</strong>
+    上期我们说：程序崩溃那一秒，唯一冷静的参与者是操作系统 —— 它是法医。
+    这期把它请到台前：几十上百个程序都想要同一颗 CPU、同一块内存、同一个键盘，
+    如果谁想用就自己抢，早就打成一锅粥。<strong>操作系统（OS）是唯一有资格分东西的人。</strong>
   </p>
 
   <div class="tbl-scroll">
   <table>
-    <thead><tr><th>关门姿势</th><th>谁做的决定</th><th>电脑受影响吗</th><th>你见过的样子</th></tr></thead>
+    <thead><tr><th>身份</th><th>干什么</th><th>生活类比</th></tr></thead>
     <tbody>
-      <tr><td>闪退：抛出一个没人接的错误</td><td>程序自己认输</td><td>只死这一个进程</td><td>弹窗「已停止工作」</td></tr>
-      <tr><td>被处决：干了非法的事（闯别人的内存）</td><td>操作系统击毙</td><td>只死这一个进程</td><td>同样那个弹窗</td></tr>
-      <tr><td>蓝屏：内核自己出了问题</td><td>操作系统停机</td><td><strong>全部一起完蛋</strong></td><td>整块蓝屏 + 重启</td></tr>
+      <tr><td><strong>裁判</strong></td><td>决定谁先用、用多久；把程序隔开，谁也别碰别人</td><td>分配场地的体育裁判</td></tr>
+      <tr><td><strong>服务员</strong></td><td>提供统一接口，程序不用懂硬件细节，说一声就行</td><td>替你跑腿的物业前台</td></tr>
     </tbody>
   </table>
   </div>
 
-  <p>
-    前两种合起来占日常崩溃的 99%。记住这个比例你会安心很多：
-    <strong>程序崩了，操作系统毫发无伤</strong> —— 它是唯一活着给进程收尸的那个。
-    点下面四种剧本，看每次关门是怎么一步步走到的：
-  </p>
-
-  <div class="demo">
-    <div class="demo-top">
-      <div class="dotrow"><i></i><i></i><i></i></div>
-      <span>崩溃现场模拟器 · 四种关门剧本</span>
-    </div>
-    <div class="demo-body">
-      <div class="scene-head">
-        <div class="pills" style="margin-bottom:0">
-          <button class="pill active" data-scene="polite">① 自己认输</button>
-          <button class="pill" data-scene="executed">② 被处决</button>
-          <button class="pill" data-scene="exhausted">③ 资源枯竭</button>
-          <button class="pill" data-scene="kernel">④ 蓝屏</button>
-        </div>
-        <span class="scene-badge" id="sceneBadge">剧本 1 / 5</span>
-      </div>
-      <div class="dx-panel" id="scenePanel"></div>
-      <div class="scene-foot">
-        <button class="pill" id="sceneStep">下一幕 →</button>
-        <button class="pill" id="sceneReset">重置</button>
-        <div class="scene-verdict" id="sceneVerdict">选一个剧本，一步一步看崩溃是怎么发生的。走完五幕会有结案陈词。</div>
-      </div>
-      <p class="note">前三幕你会发现一个共同点：<strong>死到最后一刻，操作系统都活着</strong> —— 只有第四幕是它自己出事。</p>
-    </div>
-  </div>
+  <p>拆开来看，它管四样东西，正好对应四个「部门」：</p>
+  <ul>
+    <li><strong>CPU</strong> → 进程管理：谁先用、用多久（下一节）</li>
+    <li><strong>内存</strong> → 虚拟内存：每个程序都以为自己独占（第 02 节）</li>
+    <li><strong>硬盘</strong> → 文件系统：把 0 和 1 包装成「文件夹」（第 03 节）</li>
+    <li><strong>键鼠 / 网卡 / 显卡</strong> → 设备管理：靠驱动说同一种话（第 03 节）</li>
+  </ul>
 
   <div class="callout">
     <span class="tag">本期的唯一核心句</span>
-    <p>崩溃不是玄学，是一次<strong>有现场、有死因、有档案的事件</strong> ——
-    报错最后一行是死因，可靠性监视器里是档案，学会看这两样，「程序又崩了」就从咒语变成了线索。</p>
+    <p><strong>程序从不直接碰硬件，它只跟操作系统说话</strong> —— OS 是硬件唯一的代言人，也是资源唯一的裁判。</p>
   </div>
 
-  <blockquote>程序崩溃那一秒，唯一冷静的参与者是操作系统 —— 它不是当事人，是法医。</blockquote>
+  <blockquote>为什么游戏卡住时，你还能切出去看网页？因为挡在游戏和硬件之间的，是永远不会卡住的操作系统。</blockquote>
 </section>
 
-<!-- ============ 01 will ============ -->
-<section id="will">
-  <div class="sec-head"><span class="sec-num">01</span><h2>报错信息不是骂人话，是遗嘱</h2></div>
+<!-- ============ 01 timeslice ============ -->
+<section id="timeslice">
+  <div class="sec-head"><span class="sec-num">01</span><h2>CPU 只有几个，程序却有一堆：时间片与「同时」的幻觉</h2></div>
 
   <p>
-    很多人看到满屏报错直接关掉，其实崩溃日志写得非常规矩：
-    <strong>最后一行是死因</strong>（死于除以零），上面那一坨是<strong>案发路线</strong>（从你点的那一下开始，一路调用到出事的那行）。
-    读法只有一条：<strong>从下往上读</strong>。
+    一颗普通 CPU 同一瞬间只能执行一条指令。「同时开着微信、浏览器、音乐」是个错觉：
+    <strong>OS 把 CPU 切成几毫秒一段的「时间片」，轮流发给每个程序。</strong>
+    轮到一个程序前，还要先保存上一个的现场、载入这一个的 —— 这叫<strong>上下文切换</strong>，本身是有成本的。
   </p>
 
-  <p>下面这份是真实格式的 Python 报错（手算平均分的小程序崩了）。逐行点一遍，每行都有注解；最后点「指认凶手」：</p>
+  <p>拖动时间片，看同一批任务（浏览器 9ms、音乐 5ms、下载 12ms）会怎么排班，三个数字怎么变：</p>
 
   <div class="demo">
     <div class="demo-top">
       <div class="dotrow"><i></i><i></i><i></i></div>
-      <span>崩溃日志阅读器 · 从下往上读</span>
+      <span>CPU 轮转剧场 · 一个 CPU，三个程序轮流用</span>
     </div>
     <div class="demo-body">
-      <div class="tb-tabs">
-        <button class="pill active" id="tabPy">Python 报错</button>
-        <button class="pill" id="tabBsd">Windows 蓝屏</button>
+      <div class="sched-ctl">
+        <label for="schedSlider">时间片长度</label>
+        <input type="range" id="schedSlider" min="1" max="16" step="1" value="3" />
+        <span class="qbadge" id="schedQuantum">3 ms</span>
       </div>
-      <div id="pyBlock">
-        <div class="tb-term" id="tbTerm"></div>
-        <div class="tb-anno" id="tbAnno"><span class="no-sel">点上面的任意一行 —— 每一行都在说话。</span></div>
-        <div class="pills" style="margin-top:14px;margin-bottom:0">
-          <button class="pill" id="btnGuilty">指认凶手</button>
-          <button class="pill" id="btnTbReset">重置</button>
-        </div>
+      <div class="gantt" id="schedChart"></div>
+      <div class="legend">
+        <span><i class="seg-browser"></i>浏览器（需 9ms）</span>
+        <span><i class="seg-music"></i>音乐（需 5ms）</span>
+        <span><i class="seg-download"></i>下载（需 12ms）</span>
       </div>
-      <div id="bsdBlock" style="display:none">
-        <div class="tb-term">你的电脑遇到问题，需要重新启动。我们只收集某些错误信息，之后将为你重新启动。<span style="color:#ffd48a">
-停止代码: CRITICAL_PROCESS_DIED</span></div>
-        <div class="tb-anno" id="bsdAnno">
-          <b>停止代码</b>就是内核版的「最后一行死因」。<strong>CRITICAL_PROCESS_DIED</strong> 直译：关键系统进程死了 ——
-          操作系统赖以运转的一个核心环节（常由驱动、磁盘或系统文件触发）倒下了，没有上级可以求助，只能停机。<br>
-          读蓝屏和读报错是同一门手艺：<strong>抄下停止代码，去可靠性监视器找事发前装了什么</strong> —— 十有八九是新驱动或新硬件。
-        </div>
+      <div class="metrics">
+        <div class="metric"><div class="ml">上下文切换</div><div class="mv"><span id="schedSwitches">0</span> <small>次</small></div></div>
+        <div class="metric"><div class="ml">平均首次响应</div><div class="mv"><span id="schedResp">0</span> <small>ms</small></div></div>
+        <div class="metric"><div class="ml">全部完成</div><div class="mv"><span id="schedTotal">0</span> <small>ms</small></div></div>
       </div>
-      <p class="note">注意「Traceback (most recent call last)」这句：最新的调用在最下面 —— 所以读遗嘱永远从最后一行开始。</p>
+      <div class="pills" style="margin-top:16px;margin-bottom:0">
+        <button class="pill" id="schedPlay">▶ 逐步播放</button>
+        <button class="pill" id="schedReset">重置</button>
+      </div>
+      <p class="note">时间片太大 → 一个程序霸占 CPU，点按钮半天没反应；太小 → 换来换去，切换本身吃掉时间。<strong>OS 卡在中间取平衡。</strong></p>
     </div>
   </div>
 
-  <blockquote>满屏报错里 90% 是案发路线，真正的死因只有最后一行 —— 先读它，别的都可以先不看。</blockquote>
+  <blockquote>「同时运行」是一场精心安排的轮流 —— 快到你察觉不到，却真实地一秒切换成千上万次。</blockquote>
 </section>
 
-<!-- ============ 02 deaths ============ -->
-<section id="deaths">
-  <div class="sec-head"><span class="sec-num">02</span><h2>五种最常见的死法</h2></div>
+<!-- ============ 02 vmem ============ -->
+<section id="vmem">
+  <div class="sec-head"><span class="sec-num">02</span><h2>每个程序都以为自己独占内存：虚拟内存</h2></div>
 
   <p>
-    崩溃千奇百怪，但常见死因就这五个。每一个都能用生活类比记住 ——
-    看到对应症状时，先想一想它像哪一种：
+    程序写代码时，仿佛自己独享一大片从 0 开始、连续的内存。真相是：它拿到的是<strong>「虚拟地址」，一张 OS 画的饼</strong>。
+    OS 和 CPU 里的 MMU 把「虚拟页」翻译到真实内存的「物理页框」上 —— 这些页框东一块西一块，程序完全不用知道。
   </p>
 
-  <div class="deaths">
-    <div class="death">
-      <div class="dn"><i>01</i>非法内存访问</div>
-      <div class="ds">程序伸手去拿一样不存在的东西 —— 像拿着配错的钥匙去开一扇不存在的门。内存管理的保安当场出现把它带走。最经典的「被处决」，Windows 上「已停止工作」弹窗多半是它。</div>
-      <div class="dg">症状：闪退 · 报错：segfault / access violation</div>
+  <p>点左边任意一个虚拟页，看它被翻译到哪；再打开「内存吃紧」，看 OS 怎么把冷页搬到硬盘腾地方：</p>
+
+  <div class="demo">
+    <div class="demo-top">
+      <div class="dotrow"><i></i><i></i><i></i></div>
+      <span>虚拟内存映射器 · 连续的地址，散落的真实位置</span>
     </div>
-    <div class="death">
-      <div class="dn"><i>02</i>栈溢出</div>
-      <div class="ds">函数一层套一层地调用自己，每次调用都在「便利贴堆」上压一张，摞得太高压穿天花板。数学上叫无限递归，物理上叫摞太高。</div>
-      <div class="dg">症状：闪退 · 报错：stack overflow / RecursionError</div>
+    <div class="demo-body">
+      <div class="vm-toggle">
+        <button class="switch" id="vmTight" aria-label="切换内存吃紧"></button>
+        <span>内存吃紧（把冷页换到硬盘 / swap）</span>
+      </div>
+      <div class="vm-cols">
+        <div class="vm-col">
+          <h4>程序眼中的「虚拟页」（连续的 0–3）</h4>
+          <div id="vmVirtual"></div>
+        </div>
+        <div class="vm-col">
+          <h4>物理内存里的「页框」（散落各处）</h4>
+          <div class="vm-frames" id="vmPhysical"></div>
+          <p class="note" style="margin-top:10px">高亮 = 当前选中的页所在的真实位置。</p>
+        </div>
+      </div>
+      <div class="vm-detail" id="vmDetail">点左边任意一个虚拟页，看 OS 把它翻译到哪里。</div>
+      <p class="note">这套把戏一石三鸟：<strong>隔离</strong>（程序 A 碰不到 B，崩溃才不会连坐）、<strong>假装内存很大</strong>（换页）、<strong>简化程序</strong>（不用管内存条插了几根）。</p>
     </div>
-    <div class="death">
-      <div class="dn"><i>03</i>内存泄漏 → OOM</div>
-      <div class="ds">程序每处理一件事就多占一格内存，用完不还 —— 一个只进不放的水池，几小时后漫过池边。操作系统一看没内存可分，把最能吃的那个当场处理掉。这就是「浏览器开一天越来越卡」的来源。</div>
-      <div class="dg">症状：越来越卡，最后死掉 · 报错：out of memory</div>
+  </div>
+
+  <blockquote>内存不够 → 卡，翻译成人话就是：OS 正忙着把页在内存和硬盘之间搬来搬去，而硬盘比内存慢几万倍。</blockquote>
+</section>
+
+<!-- ============ 03 files ============ -->
+<section id="files">
+  <div class="sec-head"><span class="sec-num">03</span><h2>「文件」和「文件夹」是操作系统编的童话</h2></div>
+
+  <p>硬盘上根本没有「文件夹」，也没有「文件」，那里只有密密麻麻的 0 和 1。<strong>「文件」是 OS 提供的一层抽象</strong>：它替你记住「这个文件名对应硬盘上的哪几块」。</p>
+
+  <ul>
+    <li><strong>删除没真删</strong>：OS 只把「这一格空了」记下来，数据还在原处 —— 这就是恢复软件能救回文件的原理。想彻底删，得把那格<strong>覆盖</strong>掉。</li>
+    <li><strong>设备也靠抽象</strong>：键盘、网卡、显卡千差万别，OS 定义统一接口，厂商写<strong>驱动</strong>来翻译。所以装新硬件常要装驱动，驱动坏了会蓝屏 —— 又接上上一期了。</li>
+    <li><strong>「一切皆文件」（Linux 哲学）</strong>：写文件、往屏幕打印、发网络数据，都能套进「往一个对象里读写」这个模子，程序不用为每种设备学一套说法。</li>
+  </ul>
+
+  <p>开机那几十秒，OS 也在接力干活，这解释了为什么<strong>重装系统后第一次开机特别慢</strong>：</p>
+  <ol>
+    <li>固件（BIOS / UEFI）通电自检，确认硬件都在；</li>
+    <li>找启动盘、加载引导程序，把内核搬进内存；</li>
+    <li>内核初始化：认出 CPU、内存、硬盘、显卡，加载驱动，挂载文件系统；</li>
+    <li>拉起第一个进程，再由它启动登录界面和后台服务。</li>
+  </ol>
+
+  <p>仓库里的十来行小脚本 <code>round_robin.py</code> 就是上一节那座「轮转剧场」的真身，核心不过一个队列加一个时间片：</p>
+  <div class="formula"><span class="cm"># week-06/round_robin.py —— 一个队列、一个时间片、跑不完排回队尾</span>
+while queue:
+    name, left = queue.pop(0)
+    run = <span class="hl">min(quantum, left)</span>       <span class="cm"># 这一片最多跑 quantum 毫秒</span>
+    left -= run
+    if left &gt; 0:
+        <span class="hl">queue.append([name, left])</span>  <span class="cm"># 没跑完，排回队尾，下次接着来</span></div>
+
+  <blockquote>你以为你在操作「文件」，其实是操作系统在背后替你操作一串编号 —— 它把冰冷的地址，讲成了你能听懂的童话。</blockquote>
+</section>
+
+<!-- ============ 04 departments ============ -->
+<section id="departments">
+  <div class="sec-head"><span class="sec-num">04</span><h2>四部门自查器：一个动作背后，OS 在忙什么</h2></div>
+
+  <p>选一个日常场景，看操作系统四个部门（CPU / 内存 / 文件 / 设备）分别是怎么被调动起来的：</p>
+
+  <div class="demo">
+    <div class="demo-top">
+      <div class="dotrow"><i></i><i></i><i></i></div>
+      <span>四部门分工自查器 ·  everyday action → OS 在忙什么</span>
     </div>
-    <div class="death">
-      <div class="dn"><i>04</i>死锁</div>
-      <div class="ds">两间工坊各拿着一把锁，都说「你先放我就放」，谁都不肯先动 —— 程序没崩，但永远停在那一格。表现是<strong>卡死而不是闪退</strong>，CPU 占用率反而是零（谁都没在干活，光在等）。</div>
-      <div class="dg">症状：卡死、无响应 · 报错：通常没有 —— 它根本没死</div>
-    </div>
-    <div class="death">
-      <div class="dn"><i>05</i>竞态条件</div>
-      <div class="ds">两个线程同时改同一份数据，谁先谁后没说好。它最阴险 —— <strong>不崩，只是把数据悄悄改坏</strong>。转账转两次、订单存两份，多半是它。崩溃会尖叫，它不吭声，所以排错最难。</div>
-      <div class="dg">症状：数据错乱 · 报错：没有 —— 这才是最麻烦的</div>
+    <div class="demo-body">
+      <div class="pills" id="depPills"></div>
+      <div class="dx-panel" id="depPanel"></div>
+      <p class="note">任务管理器（<code>Ctrl + Shift + Esc</code>）就是 OS 给你开的「后门」，让你看见它在管什么。</p>
     </div>
   </div>
 
   <div class="callout warn">
-    <span class="tag">一个重要的区分</span>
-    <p>闪退、卡死、数据错乱，对应完全不同的死法：闪退多见 ①②，卡死多见 ③④，数据悄悄坏了是 ⑤。
-    <strong>报修时说清楚是哪一种</strong>，比一句「它崩了」有用十倍。</p>
+    <span class="tag">一个实用的判断</span>
+    <p>任务管理器里<strong>磁盘 100% 但 CPU 很低</strong>，多半是内存不够在换页（或搜索服务在建索引）——
+    这时候该加内存，而不是怪 CPU。同理，结束一个不认识的进程前先搜一下，它可能是 OS 自己的管家。</p>
   </div>
 
-  <blockquote>崩溃会尖叫，泄漏会喘气，死锁会装死，竞态什么都不说 —— 排错的第一步是听清症状属于哪一种声音。</blockquote>
-</section>
-
-<!-- ============ 03 after ============ -->
-<section id="after">
-  <div class="sec-head"><span class="sec-num">03</span><h2>崩溃之后那一秒：操作系统在收尸</h2></div>
-
-  <p>
-    程序死掉的瞬间，有一套完整的收尸流程，每一步都有用意：
-  </p>
-  <ol>
-    <li><strong>冻结现场</strong>：先把死掉的进程冻住，不让它继续污染内存；</li>
-    <li><strong>写尸检报告</strong>：把死亡瞬间的内存状态存成一份 <code>crash dump</code>（崩溃转储）——
-    弹窗里「收集错误信息」「发送报告」，收集的就是这个；</li>
-    <li><strong>回收资产</strong>：它占的内存、打开的文件全部收回，干干净净；</li>
-    <li><strong>对外公告</strong>：弹窗、写进事件日志、通知看护它的上级进程。</li>
-  </ol>
-  <p>
-    所以崩溃报告不是废话，是<strong>法医报告</strong> —— 微软、游戏厂每天收到的海量崩溃数据，
-    全靠它定位是哪一行代码的问题。你每点一次「发送」，都给不知道哪处的陌生 bug 出了一份证据。
-  </p>
-
-  <p>
-    仓库里还有个十来行的小脚本 <code>crash_zoo.py</code>，把五种死法排成一座「崩溃动物园」，
-    每次崩溃都被拦截、只留现场报告，本周挑战 Lv2 会用它。核心就这几行：
-  </p>
-
-  <div class="formula"><span class="cm"># week-05/crash_zoo.py —— 崩溃被拦下，只留一份现场报告</span>
-def safe_demo(kind):
-    label, human = DEATHS[kind]
-    try:
-        <span class="hl">die(kind)</span>            <span class="cm"># 按剧本真崩一次</span>
-    except Exception as e:
-        <span class="hl">return label, human, type(e).__name__</span>   <span class="cm"># 程序活着，报告出来了</span></div>
-
-  <blockquote>「崩溃了要不要保存文档」这个问题操作系统早想过：正经软件会在崩溃前抢着触发一次自动保存，接收方正是收尸流程本身。</blockquote>
-</section>
-
-<!-- ============ 04 check ============ -->
-<section id="check">
-  <div class="sec-head"><span class="sec-num">04</span><h2>三分钟的实用自查</h2></div>
-
-  <p>先选一种你最近遇到的症状，看它的最可能死法、第一步查什么、以及千万别做什么：</p>
-
-  <div class="demo">
-    <div class="demo-top">
-      <div class="dotrow"><i></i><i></i><i></i></div>
-      <span>症状自查器 · 先分清死法，再动手</span>
-    </div>
-    <div class="demo-body">
-      <div class="pills" id="symPills"></div>
-      <div class="dx-panel" id="symPanel"></div>
-      <p class="note">死亡档案三件套：可靠性监视器 <code>Win+R → perfmon /rel</code> · 事件查看器 <code>eventvwr</code> · 尸检文件 <code>%LOCALAPPDATA%\CrashDumps</code>。</p>
-    </div>
-  </div>
-
-  <div class="callout">
-    <span class="tag">游戏玩家的专属提示</span>
-    <p>游戏闪退的一半以上是<strong>显卡驱动</strong>问题 —— 可靠性监视器里错误模块写着
-    <code>nvlddmkm.sys</code> / <code>amdxx64.dll</code> 这类文件时，先更新驱动，别急着重装游戏。</p>
-  </div>
-
-  <blockquote>别盯着崩溃那一刻，去看崩溃留下的档案 —— 记忆会骗人，可靠性监视器不会。</blockquote>
+  <blockquote>想看懂「电脑卡在哪」，先想清楚 OS 的四个部门里，哪一个正在满负荷运转。</blockquote>
 </section>
 
 <!-- ============ 05 challenge ============ -->
 <section id="challenge">
-  <div class="sec-head"><span class="sec-num">05</span><h2>本周挑战：给这台电脑做一次「死亡档案调查」</h2></div>
+  <div class="sec-head"><span class="sec-num">05</span><h2>本周挑战：抓住这位看不见的「大管家」</h2></div>
 
   <p>
-    照旧三级任选，<strong>做完任意一级都算赢</strong>。全部用 Windows 自带工具，不用装任何软件。
-    完整步骤在 <a href="https://github.com/kinghihido/cs-weekly/blob/main/week-05/CHALLENGE.md">week-05/CHALLENGE.md</a>：
+    照旧三级任选，<strong>做完任意一级都算赢</strong>，全部用 Windows 自带工具。
+    完整步骤在 <a href="https://github.com/kinghihido/cs-weekly/blob/main/week-06/CHALLENGE.md">week-06/CHALLENGE.md</a>：
   </p>
 
   <div class="levels">
     <div class="level">
       <div class="lv">Lv 1 · 观察 · 15 分钟 · 零代码</div>
-      <h4>建一份「死亡台账」</h4>
+      <h4>给大管家做一次人口普查</h4>
       <ul>
-        <li><code>Win+R → perfmon /rel</code> 打开可靠性监视器，看过去两周的红叉；</li>
-        <li>抄下惯犯程序、错误模块、发生时间；</li>
-        <li>回答：你电脑的崩溃最像五种死法里的哪一种？</li>
+        <li>任务管理器数进程数，看 CPU / 内存 / 磁盘三项占用；</li>
+        <li>找出吃内存最多的前三个进程，记下名字；</li>
+        <li>回答：两三百个进程真在「同时」执行吗？</li>
       </ul>
     </div>
     <div class="level l2">
       <div class="lv">Lv 2 · 动手 · 20 分钟 · 跑一个脚本</div>
-      <h4>参观「崩溃动物园」</h4>
+      <h4>参观「CPU 轮转剧场」</h4>
       <ul>
-        <li>跑 <code>python crash_zoo.py</code> 的全部五种死法；</li>
-        <li>先猜后验：哪些是程序的锅，哪些像环境的锅？</li>
-        <li><code>--real</code> 模式来一次真崩溃，对比被拦截版本的差别。</li>
+        <li>跑 <code>python round_robin.py --quantum 1</code> 和 <code>--quantum 16</code>；</li>
+        <li>先猜后验：切换次数、首次响应怎么变？</li>
+        <li><code>--tradeoff</code> 横扫 1/2/4/8/16ms，填一张小表。</li>
       </ul>
     </div>
     <div class="level l3">
-      <div class="lv">Lv 3 · 探索 · 30 分钟 · 亲手收尸</div>
-      <h4>制造一次崩溃，找齐三处痕迹</h4>
+      <div class="lv">Lv 3 · 探索 · 30 分钟 · 逼出虚拟内存</div>
+      <h4>亲眼看 OS 把内存搬到硬盘</h4>
       <ul>
-        <li>崩溃一次（游戏闪退或 <code>crash_zoo.py --real zerodiv</code>）；</li>
-        <li>依次查可靠性监视器、CrashDumps 文件夹、事件查看器三处；</li>
-        <li>终极题：让你给新手版 Windows 设计收尸流程，会漏掉哪一步？</li>
+        <li>开几十个标签页，让内存逼近上限（先存好文档）；</li>
+        <li>盯磁盘占用跳高、切窗口变卡 —— 这就是换页；</li>
+        <li>终极题：加内存条能治好所有「磁盘 100%」吗？</li>
       </ul>
     </div>
   </div>
 
   <details>
-    <summary>为什么有的程序崩了什么都不弹窗，直接消失？</summary>
-    <div class="ans"><p>弹窗是「有上级照顾」的待遇：看护进程（比如启动器、桌面 shell）检测到孩子死了，才会弹窗昭告。
-    直接消失的程序多是脱离了看护的后台进程，或者看护方自己选择静默重启 —— 它不是没崩，是死得比较安静。</p></div>
+    <summary>程序卡死时，为什么切出去看网页通常没事？</summary>
+    <div class="ans"><p>因为 OS 是程序和硬件之间唯一的裁判。每个程序拿到的是被隔离的虚拟地址和时间片，卡死的程序只是在自己的时间片里打转 —— 它碰不到别的程序的内存，也抢不走别的程序的 CPU。唯一的例外是驱动/内核层出事（蓝屏），那是裁判自己倒了。</p></div>
   </details>
   <details>
-    <summary>蓝屏越用越频繁，第一步该查什么？</summary>
-    <div class="ans"><p>按顺序：① 抄下停止代码；② 可靠性监视器看第一次蓝屏前后装了什么（驱动、Windows 更新、新硬件）；
-    ③ 内存诊断（<code>Win+R → mdshed</code> 不对，是 <code>Windows 内存诊断</code>）。八成是驱动或内存条，蓝屏是内核层的死法，普通程序背不动这个锅。</p></div>
+    <summary>时间片设得越小，电脑就一定越快吗？</summary>
+    <div class="ans"><p>不是。时间片越小，每个程序的首次响应越快，但 CPU 花在「保存现场 / 载入现场」上的切换次数也越多，切换本身不干正事。所以 OS 取一个中间值（几毫秒到十几毫秒），既让你觉得「同时在响应」，又不让切换开销吃掉太多 CPU。</p></div>
   </details>
   <details>
-    <summary>卡死的时候狂点鼠标有用吗？</summary>
-    <div class="ans"><p>没用，反而更糟。卡死时程序大概率在死锁或等 IO，每次点击都排进队列等处理，Windows 检测到「无响应」靠的就是这个队列超载。
-    狂点只会让恢复后弹出一堆请求，或者直接触发系统的「未响应」强杀。正确做法：等 30 秒，不行再从任务管理器结束它。</p></div>
+    <summary>删掉的文件还能恢复，那「彻底删除」到底删了什么？</summary>
+    <div class="ans"><p>普通删除只是把文件登记簿里那条记录划掉、把那一格标成「可覆盖」，数据还原封不动躺在盘上，所以能被扫出来。彻底删除（安全擦除）是往那一格反复写随机数据把它覆盖 —— 覆盖之后，原来的 0 和 1 才真正不存在了。</p></div>
   </details>
 
   <div class="callout">
     <span class="tag">交作业</span>
     <p>去仓库 <a href="https://github.com/kinghihido/cs-weekly/issues/new">开一个 Issue</a>，标题写
-    <code>Week05 打卡 · Lv1（或 Lv2 / Lv3）</code>，正文贴截图或数字就行，不用写作文。</p>
+    <code>Week06 打卡 · Lv1（或 Lv2 / Lv3）</code>，正文贴截图或数字就行，不用写作文。</p>
   </div>
 </section>
 
@@ -574,8 +562,8 @@ def safe_demo(kind):
 
 <footer class="wrap">
   <div class="foot-row">
-    <a class="next" href="../week-04/index.html"><span style="color:var(--muted)">←</span><span>上期：SSD 为什么快</span></a>
-    <span>每周一个计算机小知识 · 第 05 期 · 软件系统向</span>
+    <a class="next" href="week-05/index.html"><span style="color:var(--muted)">←</span><span>上期：程序为什么会崩</span></a>
+    <span>每周一个计算机小知识 · 第 06 期 · 系统软件向</span>
   </div>
 </footer>
 
@@ -583,197 +571,232 @@ def safe_demo(kind):
 (function(){
   'use strict';
 
-  /* ============ 崩溃现场模拟器 ============ */
-  var SCENES = {
-    polite: {
-      title:'剧本一：自己认输（未处理异常）',
-      steps:[
-        '你的程序在第 42 行遇到除以零 —— 它算不下去了。',
-        '程序举手：抛出一个 ZeroDivisionError，交给上级处理。',
-        '上级代码一路往上问，每个人都回一句「不归我管」。',
-        '程序放弃治疗，向操作系统申请退出。',
-        '操作系统收尸：回收内存 → 弹窗「已停止工作」→ 系统毫发无伤。'
-      ],
-      verdict:'这是三种关门姿势里最「体面」的一种：<strong>死因写在报错最后一行</strong>，日志里有完整案发路线。程序自己的锅，逃不掉。'
-    },
-    executed: {
-      title:'剧本二：被处决（非法内存访问）',
-      steps:[
-        '程序拿着一把野指针，去读一块不属于它的内存。',
-        '内存管理（MMU）当场拦截：非法访问，信号发出。',
-        '控制权移交给操作系统内核 —— 它是这里的最高法官。',
-        '内核判决：违规行为，威胁到其他进程 → 杀掉这个进程。',
-        '收尸：写崩溃转储 → 弹窗 → 内存回收。其他程序毫无察觉。'
-      ],
-      verdict:'程序没有「认输」，它是<strong>被保安带走的</strong>。弹窗长得和剧本一一样，但死因不同 —— 错误模块名会告诉你区别。'
-    },
-    exhausted: {
-      title:'剧本三：资源枯竭（内存泄漏 → OOM）',
-      steps:[
-        '程序每处理一件事就申请一块新内存，用完不还。',
-        '几小时后：物理内存逼近上限。',
-        '操作系统先尝试换页：把冷数据挤到硬盘 —— 你感到的「越来越卡」。',
-        '换页也救不了：内核启动 OOM 处理，选中「最能吃」的那个进程。',
-        '牺牲者被处决，系统活了下来 —— 有时连弹窗都没有。'
-      ],
-      verdict:'死前有一段越来越卡的「喘息期」，这是它和前两种剧本最大的区别。<strong>任务管理器按内存排序</strong>，惯犯立刻现形。'
-    },
-    kernel: {
-      title:'剧本四：蓝屏（内核级崩溃）',
-      steps:[
-        '出事的不是普通程序，而是内核自己或它的驱动。',
-        '内核没有上级可以求助 —— 它就是最高层。',
-        '判决：继续运行可能毁坏用户数据 → 立即停机。',
-        '蓝屏：把关键信息写入转储，屏幕上打出停止代码。',
-        '整机重启 —— 唯一一种「电脑真的崩了」的剧本。'
-      ],
-      verdict:'这是 99% 之外的那 1%：<strong>只有内核层的死法才配得上蓝屏</strong>。普通程序背不动这个锅 —— 所以蓝屏后先查驱动，别怪你开着的那个软件。'
-    }
-  };
-  var sceneKey='polite', sceneIdx=0;
-
-  function sceneRender(){
-    var sc=SCENES[sceneKey];
-    var html='<p class="dx-t">'+sc.title+'</p>';
-    sc.steps.forEach(function(s,i){
-      var cls='dx-line'+(i<sceneIdx?' now':'');
-      html+='<div class="'+cls+'"><b>第 '+(i+1)+' 幕</b><span>'+s+'</span></div>';
-    });
-    document.getElementById('scenePanel').innerHTML=html;
-    document.getElementById('sceneBadge').textContent='剧本 '+Math.max(1,sceneIdx)+' / 5';
-    var v=document.getElementById('sceneVerdict');
-    if(sceneIdx>=sc.steps.length){
-      v.innerHTML='🏁 '+sc.verdict;
-      document.getElementById('sceneBadge').textContent='结案 · 剧本 '+sc.steps.length+' / 5';
-    } else {
-      v.textContent='已演到第 '+sceneIdx+' 幕。点「下一幕」继续。';
-    }
-  }
-  document.querySelectorAll('[data-scene]').forEach(function(btn){
-    btn.addEventListener('click',function(){
-      document.querySelectorAll('[data-scene]').forEach(function(b){b.classList.remove('active');});
-      btn.classList.add('active');
-      sceneKey=btn.getAttribute('data-scene');
-      sceneIdx=0;
-      sceneRender();
-    });
-  });
-  document.getElementById('sceneStep').addEventListener('click',function(){
-    if(sceneIdx<SCENES[sceneKey].steps.length){ sceneIdx++; sceneRender(); }
-  });
-  document.getElementById('sceneReset').addEventListener('click',function(){ sceneIdx=0; sceneRender(); });
-  sceneRender();
-
-  /* ============ 崩溃日志阅读器 ============ */
-  var TB_LINES=[
-    {t:'Traceback (most recent call last):', a:'<b>标题行</b>：「回溯（最新的调用在最后）」。这句话规定了读法 —— 整份遗嘱<strong>从下往上读</strong>。'},
-    {t:'  File "stats.py", line 20, in <module>', a:'<b>案发起点</b>：主程序 stats.py 第 20 行 —— 一切从这一行的调用开始。'},
-    {t:'    average = calc_avg(scores)', a:'<b>路线</b>：主程序调用 calc_avg 函数去算平均分。到这里都还没出事。'},
-    {t:'  File "stats.py", line 8, in calc_avg', a:'<b>出事现场</b>：stats.py 第 8 行，calc_avg 函数内部 —— 凶手经常就藏在倒数第二行（你自己写的代码）。'},
-    {t:'ZeroDivisionError: division by zero', a:'<b>死因</b>：除以零。成绩单是空的（0 个分数），除法算不下去。整份遗嘱里信息量最大的一行，永远先读它。'}
+  /* ============ CPU 轮转剧场 ============ */
+  var TASKS = [
+    {name:'浏览器', left:9, cls:'seg-browser'},
+    {name:'音乐',   left:5, cls:'seg-music'},
+    {name:'下载',   left:12, cls:'seg-download'}
   ];
-  var guiltyIdx=[3,4], selIdx=-1;
+  var schedTimer = null;
 
-  function tbRender(){
-    var html='';
-    TB_LINES.forEach(function(l,i){
-      var cls='tb-line'+(i===selIdx?' sel':'');
-      if(selIdx===-2 && guiltyIdx.indexOf(i)>=0){ cls='tb-line guilty'; }
-      html+='<span class="'+cls+'" data-tb="'+i+'">'+l.t.replace(/</g,'&lt;')+'</span>\n';
-    });
-    document.getElementById('tbTerm').innerHTML=html;
-    document.querySelectorAll('[data-tb]').forEach(function(el){
-      el.addEventListener('click',function(){
-        selIdx=parseInt(el.getAttribute('data-tb'),10);
-        tbRender();
-        document.getElementById('tbAnno').innerHTML=TB_LINES[selIdx].a;
-      });
-    });
+  function simulate(quantum){
+    var queue = TASKS.map(function(t){ return {name:t.name, left:t.left, cls:t.cls}; });
+    var t = 0, timeline = [], first = {}, finish = {};
+    while(queue.length){
+      var cur = queue.shift();
+      if(!(cur.name in first)) first[cur.name] = t;
+      if(cur.left <= 0){ finish[cur.name] = t; continue; }
+      var run = Math.min(quantum, cur.left);
+      timeline.push({name:cur.name, cls:cur.cls, start:t, run:run});
+      t += run;
+      cur.left -= run;
+      if(cur.left > 0){ queue.push(cur); }
+      else { finish[cur.name] = t; }
+    }
+    var sw = 0;
+    for(var i=1;i<timeline.length;i++){ if(timeline[i].name!==timeline[i-1].name) sw++; }
+    var fsum = 0;
+    for(var k in first){ fsum += first[k]; }
+    var avgFirst = fsum / Object.keys(first).length;
+    return {timeline:timeline, switches:sw, avgFirst:avgFirst, total:t};
   }
-  document.getElementById('btnGuilty').addEventListener('click',function(){
-    selIdx=-2; tbRender();
-    document.getElementById('tbAnno').innerHTML='<b>凶手指认完毕</b>：红底两行 —— 出事现场（stats.py 第 8 行）和死因（除以零）。',
-    document.getElementById('tbAnno').innerHTML+='<br>排错口诀：<strong>最后一行说死因，倒数第二段藏凶手，往上全是路线图</strong>。';
-  });
-  document.getElementById('btnTbReset').addEventListener('click',function(){
-    selIdx=-1; tbRender();
-    document.getElementById('tbAnno').innerHTML='<span class="no-sel">点上面的任意一行 —— 每一行都在说话。</span>';
-  });
-  document.getElementById('tabPy').addEventListener('click',function(){
-    this.classList.add('active'); document.getElementById('tabBsd').classList.remove('active');
-    document.getElementById('pyBlock').style.display='';
-    document.getElementById('bsdBlock').style.display='none';
-  });
-  document.getElementById('tabBsd').addEventListener('click',function(){
-    this.classList.add('active'); document.getElementById('tabPy').classList.remove('active');
-    document.getElementById('pyBlock').style.display='none';
-    document.getElementById('bsdBlock').style.display='';
-  });
-  tbRender();
 
-  /* ============ 症状自查器 ============ */
-  var SYMS = {
-    flash: {name:'闪退 · 用着用着直接消失',
-      rows:[
-        ['结论','最可能是未处理异常或非法内存访问 —— 程序认输或被处决（五种死法 ①②）。'],
-        ['先查','可靠性监视器（perfmon /rel）看错误模块：写它自己的文件是它自己的锅；写显卡驱动等第三方文件，先更新那个驱动。'],
-        ['别做','一上来就重装系统 —— 99% 的崩溃只死一个进程，重装系统是杀鸡用核弹。']
-      ]},
-    freeze: {name:'卡死 · 还在但不动（CPU 空闲）',
-      rows:[
-        ['结论','死锁或等 IO —— 程序活着，但在「等」，不是在「算」（死法 ④）。'],
-        ['先查','任务管理器看该进程：CPU 占用接近零 + 长时间无响应 ≈ 死锁，直接结束它；磁盘占用高是在等硬盘，可以再等等。'],
-        ['别做','狂点鼠标 —— 每次点击都排进队列，只会让「未响应」来得更快，恢复后还弹一堆请求。']
-      ]},
-    burn: {name:'卡死 · CPU 100% 风扇起飞',
-      rows:[
-        ['结论','死循环或算力耗尽 —— 程序活着、在狂算，但算的东西可能永远算不完。'],
-        ['先查','先给它 1～2 分钟（可能在处理大任务）；不行再从任务管理器结束。结束后想想刚才让它算了什么。'],
-        ['别做','直接长按电源键 —— 蓝屏/文件损坏风险立刻上身，任务管理器结束进程永远优先。']
-      ]},
-    leak: {name:'越用越卡，最后一起死',
-      rows:[
-        ['结论','内存泄漏 → OOM（死法 ③）—— 水池只进不放，漫过池边时操作系统开始牺牲进程。'],
-        ['先查','任务管理器按「内存」列排序，看惯犯；典型嫌疑：开了一天的浏览器和挂机的下载工具。关掉重启，立刻痊愈。'],
-        ['别做','无脑加内存条 —— 泄漏的本质是程序不还内存，内存再大也只是把死亡推迟几个小时。']
-      ]},
-    bsd: {name:'蓝屏 · 整块屏幕变蓝',
-      rows:[
-        ['结论','内核层出事（剧本四）—— 只有内核和驱动才配得上蓝屏，普通程序背不动这个锅。'],
-        ['先查','抄下停止代码 → 可靠性监视器看第一次蓝屏前后装了什么（驱动 / 更新 / 新硬件）→ 八成是新驱动或内存条。'],
-        ['别做','反复重启赌运气 —— 蓝屏重复出现说明病因还在，先删最近的驱动/更新再观察。']
-      ]},
-    silent: {name:'数据悄悄错了 · 但没崩',
-      rows:[
-        ['结论','最阴险的死法 ⑤：竞态条件 —— 不崩，只是把数据改坏。转账转两次、文件存两份都是它的手笔。'],
-        ['先查','想清楚什么操作「同时」做了：快速双击提交？两个设备同时改同一个云文档？换一种操作顺序看能不能复现。'],
-        ['别做','只修数据不报 bug —— 这是软件的锅，报给开发者（附上复现步骤），下次少坏一次。']
-      ]}
+  function renderSched(){
+    var q = parseInt(document.getElementById('schedSlider').value, 10);
+    document.getElementById('schedQuantum').textContent = q + ' ms';
+    var r = simulate(q);
+    var total = r.total;
+    var chart = document.getElementById('schedChart');
+    chart.innerHTML = '';
+    r.timeline.forEach(function(seg){
+      var d = document.createElement('div');
+      d.className = 'gseg ' + seg.cls;
+      d.style.width = (seg.run / total * 100) + '%';
+      d.title = seg.name + ' ' + seg.start + '–' + (seg.start + seg.run) + 'ms';
+      var lab = document.createElement('span');
+      lab.textContent = ({'浏览器':'浏','音乐':'音','下载':'下'})[seg.name] || seg.name.charAt(0);
+      d.appendChild(lab);
+      if(seg.run >= 3){
+        var dur = document.createElement('span');
+        dur.className = 'dur';
+        dur.textContent = seg.run + 'ms';
+        d.appendChild(dur);
+      }
+      chart.appendChild(d);
+    });
+    document.getElementById('schedSwitches').textContent = r.switches;
+    document.getElementById('schedResp').textContent = r.avgFirst.toFixed(1);
+    document.getElementById('schedTotal').textContent = r.total;
+    stopPlay();
+  }
+
+  function stopPlay(){
+    if(schedTimer){ clearInterval(schedTimer); schedTimer = null; }
+    var segs = document.querySelectorAll('#schedChart .gseg');
+    for(var i=0;i<segs.length;i++){ segs[i].classList.remove('playing'); }
+  }
+
+  document.getElementById('schedSlider').addEventListener('input', renderSched);
+  document.getElementById('schedReset').addEventListener('click', function(){
+    stopPlay();
+    document.getElementById('schedSlider').value = 3;
+    renderSched();
+  });
+  document.getElementById('schedPlay').addEventListener('click', function(){
+    stopPlay();
+    var segs = document.querySelectorAll('#schedChart .gseg');
+    var i = 0;
+    schedTimer = setInterval(function(){
+      if(i > 0){ segs[i-1].classList.remove('playing'); }
+      if(i >= segs.length){ stopPlay(); return; }
+      segs[i].classList.add('playing');
+      i++;
+    }, 380);
+  });
+  renderSched();
+
+  /* ============ 虚拟内存映射器 ============ */
+  var VMAP = {
+    A:['3','0','6','2'],   // A 的第 0..3 虚拟页 → 物理页框号
+    B:['5','1','7','4']
   };
-  var symKey='flash';
-  function symRender(){
-    var sc=SYMS[symKey];
-    var html='<p class="dx-t">'+sc.name+'</p>';
-    sc.rows.forEach(function(r){
-      var cls='dx-line'+(r[0]==='别做'?' no':' now');
-      html+='<div class="'+cls+'"><b>'+r[0]+'</b><span>'+r[1]+'</span></div>';
+  var SWAPPED = ['A2','B1'];  // 内存吃紧时被换到硬盘的页
+  var vmTight = false;
+  var vmSel = null;
+
+  function isDisk(prog, idx){ return vmTight && SWAPPED.indexOf(prog + idx) >= 0; }
+  function frameOf(prog, idx){ return VMAP[prog][idx]; }
+
+  function renderVM(){
+    var host = document.getElementById('vmVirtual');
+    host.innerHTML = '';
+    ['A','B'].forEach(function(prog){
+      var grp = document.createElement('div');
+      grp.className = 'vm-group';
+      var gl = document.createElement('div');
+      gl.className = 'gl';
+      gl.textContent = '程序 ' + prog;
+      grp.appendChild(gl);
+      var boxes = document.createElement('div');
+      boxes.className = 'vm-boxes';
+      for(var i=0;i<4;i++){
+        (function(idx){
+          var key = prog + idx;
+          var b = document.createElement('div');
+          b.className = 'vm-box' + (vmSel===key?' sel':'') + (isDisk(prog,idx)?' disk':'');
+          b.textContent = prog + idx;
+          b.title = '虚拟页 ' + key;
+          b.addEventListener('click', function(){
+            vmSel = key;
+            renderVM();
+          });
+          boxes.appendChild(b);
+        })(i);
+      }
+      grp.appendChild(boxes);
+      host.appendChild(grp);
     });
-    document.getElementById('symPanel').innerHTML=html;
+
+    var phys = document.getElementById('vmPhysical');
+    phys.innerHTML = '';
+    for(var f=0;f<8;f++){
+      var owner = null, oi = -1;
+      ['A','B'].forEach(function(prog){
+        for(var i=0;i<4;i++){
+          if(frameOf(prog,i)===String(f) && !isDisk(prog,i)){ owner = prog; oi = i; }
+        }
+      });
+      var fr = document.createElement('div');
+      fr.className = 'vm-frame' + (owner?' used':'');
+      if(vmSel && owner && (vmSel===owner+oi)){ fr.className += ' hi'; }
+      var fi = document.createElement('span');
+      fi.className = 'fi';
+      fi.textContent = '框 ' + f;
+      fr.appendChild(fi);
+      fr.appendChild(document.createTextNode(owner ? (owner+oi) : '空'));
+      phys.appendChild(fr);
+    }
+
+    var detail = document.getElementById('vmDetail');
+    if(!vmSel){
+      detail.innerHTML = '点左边任意一个虚拟页，看 OS 把它翻译到哪里。';
+      return;
+    }
+    var prog = vmSel.charAt(0), idx = parseInt(vmSel.charAt(1),10);
+    if(isDisk(prog,idx)){
+      detail.innerHTML = '<b>程序 ' + prog + ' 的第 ' + idx + ' 页</b> → <span class="warn">已被换到硬盘（swap）</span>。<br>' +
+        '物理内存吃紧，OS 把这页搬去硬盘腾地方。现在要访问它，得先搬回内存 —— 慢约几万倍，这就是「内存不够→卡」的真面目。';
+    } else {
+      detail.innerHTML = '<b>程序 ' + prog + ' 的第 ' + idx + ' 页</b> → 物理内存 <b>第 ' + frameOf(prog,idx) + ' 号页框</b>（已高亮）。<br>' +
+        '程序以为自己拿到的是连续的「' + idx + '」，真实位置却散落在内存的某个角落 —— 这个翻译由 OS 和 CPU 里的 MMU 一起完成，程序毫无感知。';
+    }
   }
-  var pillWrap=document.getElementById('symPills');
-  Object.keys(SYMS).forEach(function(k){
-    var b=document.createElement('button');
-    b.className='pill'+(k===symKey?' active':'');
-    b.textContent=SYMS[k].name;
-    b.addEventListener('click',function(){
-      symKey=k;
-      pillWrap.querySelectorAll('.pill').forEach(function(p){p.classList.remove('active');});
-      b.classList.add('active');
-      symRender();
-    });
-    pillWrap.appendChild(b);
+
+  document.getElementById('vmTight').addEventListener('click', function(){
+    vmTight = !vmTight;
+    this.classList.toggle('on', vmTight);
+    renderVM();
   });
-  symRender();
+  renderVM();
+
+  /* ============ 四部门自查器 ============ */
+  var DEPS = {
+    open: {name:'双击打开一个软件', rows:[
+      ['CPU','给这个程序分配时间片，让它开始轮流用 CPU。'],
+      ['内存','划一片虚拟地址给它，建立到物理内存的映射表。'],
+      ['文件','找到可执行文件，把它从硬盘读进内存。'],
+      ['设备','按需接上键鼠、网卡等接口，程序不用自己管。']
+    ], verdict:'一次双击，四个部门同时启动 —— 你看到的「打开」，是 OS 一整套调度。'},
+    usb: {name:'插上一只 U 盘', rows:[
+      ['CPU','处理插入事件，唤醒对应服务。'],
+      ['内存','给驱动和缓存分配空间。'],
+      ['文件','挂载文件系统，让盘符出现在「此电脑」。'],
+      ['设备','调用驱动识别硬件 —— 没驱动就只认得「有个东西插进来了」。']
+    ], verdict:'设备管理部是主角：硬件再新，也得有驱动翻译，OS 才听得懂它说话。'},
+    full: {name:'开太多程序，卡成幻灯片', rows:[
+      ['CPU','时间片被切得越来越碎，切换开销上升。'],
+      ['内存','物理内存吃紧 → 开始把冷页换到硬盘。'],
+      ['文件','页面文件（swap）读写猛增，磁盘占用飙到 100%。'],
+      ['设备','硬盘灯狂闪 —— 慢在搬运，不是 CPU 不行。']
+    ], verdict:'这时候该加内存，而不是怪 CPU —— 磁盘 100% + CPU 很低，是换页的典型指纹。'},
+    crash: {name:'某个程序崩溃了', rows:[
+      ['CPU','收回它占的时间片，不再调度它。'],
+      ['内存','回收它的虚拟地址空间，写崩溃转储。'],
+      ['文件','释放它打开的文件句柄。'],
+      ['设备','通知看护进程弹窗，其余设备毫发无伤。']
+    ], verdict:'这正是上期的收尸流程 —— 因为程序被 OS 隔离着，一个死了，其他照样跑。'},
+    multi: {name:'游戏卡住，音乐还在放', rows:[
+      ['CPU','游戏在自己的时间片里打转，音乐照样轮到自己的片。'],
+      ['内存','两者地址被隔离，游戏翻不出音乐的墙。'],
+      ['文件','各自读写各自的文件，互不干扰。'],
+      ['设备','音频走驱动持续输出，不受游戏卡住影响。']
+    ], verdict:'「卡住却不连坐」是虚拟内存隔离 + 时间片调度联手的直接结果 —— OS 这个裁判当得值。'}
+  };
+  var depKey = 'open';
+
+  function renderDep(){
+    var d = DEPS[depKey];
+    var html = '<p class="dx-t">' + d.name + '</p>';
+    d.rows.forEach(function(r){
+      html += '<div class="dx-line now"><b>' + r[0] + '</b><span>' + r[1] + '</span></div>';
+    });
+    html += '<div class="dx-line"><b>结论</b><span>' + d.verdict + '</span></div>';
+    document.getElementById('depPanel').innerHTML = html;
+  }
+  var depWrap = document.getElementById('depPills');
+  Object.keys(DEPS).forEach(function(k){
+    var b = document.createElement('button');
+    b.className = 'pill' + (k===depKey?' active':'');
+    b.textContent = DEPS[k].name;
+    b.addEventListener('click', function(){
+      depKey = k;
+      depWrap.querySelectorAll('.pill').forEach(function(p){ p.classList.remove('active'); });
+      b.classList.add('active');
+      renderDep();
+    });
+    depWrap.appendChild(b);
+  });
+  renderDep();
 })();
 </script>
 </body>
