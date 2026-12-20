@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>第 06 期 · 操作系统到底在干什么 —— 它是电脑的「大管家」</title>
+<meta name="description" content="每周一个计算机小知识 · 第 06 期（爱好者版）：操作系统到底在干什么 —— 进程调度与时间片、虚拟内存与换页、文件系统与驱动、开机流程。含 CPU 轮转剧场、虚拟内存映射器与四部门自查器。" />
+<meta property="og:title" content="计算机小知识 · 每周一条" />
+<meta property="og:description" content="给爱好者的计算机常识课：每期讲清一个天天在用但说不明白的东西。第 06 期：操作系统到底在干什么。" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://kinghihido.github.io/cs-weekly/" />
+<style>
+  :root{
+    --paper:#f7f6f2;
+    --card:#ffffff;
+    --ink:#14161b;
+    --ink-2:#3d424d;
+    --muted:#767d8a;
+    --line:#e5e2d9;
+    --line-2:#d6d2c6;
+    --accent:#2b4ee6;
+    --accent-soft:#eef1ff;
+    --accent-2:#b45309;
+    --accent-2-soft:#fdf3e3;
+    --danger:#b91c1c;
+    --danger-soft:#fdeaea;
+    --ok:#0f766e;
+    --ok-soft:#e8f4f1;
+    --shadow:0 1px 2px rgba(20,22,27,.04), 0 8px 24px -12px rgba(20,22,27,.12);
+    --serif:"Georgia","Times New Roman","Songti SC","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--sans);font-size:16.5px;line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:#dfe5ff}
+  a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(43,78,230,.28)}
+  a:hover{border-bottom-color:var(--accent)}
+
+  .topbar{
+    position:sticky;top:0;z-index:50;
+    background:rgba(247,246,242,.86);backdrop-filter:saturate(180%) blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    max-width:960px;margin:0 auto;padding:10px 24px;
+    display:flex;align-items:center;gap:22px;
+  }
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:14px;letter-spacing:.02em;white-space:nowrap}
+  .brand-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .navlinks{display:flex;gap:16px;overflow-x:auto;font-size:13.5px;color:var(--muted);scrollbar-width:none}
+  .navlinks::-webkit-scrollbar{display:none}
+  .navlinks a{color:var(--muted);border:0;white-space:nowrap;padding:2px 0}
+  .navlinks a:hover{color:var(--ink)}
+
+  .wrap{max-width:820px;margin:0 auto;padding:0 24px}
+  .hero{padding:64px 24px 40px;border-bottom:1px solid var(--line)}
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--accent);font-weight:700;
+  }
+  .kicker span.num{
+    font-family:var(--mono);background:var(--accent);color:#fff;
+    padding:1px 7px;border-radius:4px;letter-spacing:0;
+  }
+  h1{
+    font-family:var(--serif);font-weight:700;font-size:42px;line-height:1.25;
+    letter-spacing:-.01em;margin:18px 0 14px;
+  }
+  h1 em{font-style:normal;color:var(--accent);}
+  .lede{font-size:18.5px;color:var(--ink-2);max-width:660px;margin:0 0 26px}
+  .meta{
+    display:flex;flex-wrap:wrap;gap:10px 20px;font-size:13px;color:var(--muted);
+    font-family:var(--mono);
+  }
+  .meta b{color:var(--ink-2);font-weight:600}
+
+  section{padding:52px 0;border-bottom:1px solid var(--line)}
+  section:last-of-type{border-bottom:0}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:22px}
+  .sec-num{
+    font-family:var(--mono);font-size:12px;color:var(--accent);
+    border:1px solid rgba(43,78,230,.3);border-radius:4px;padding:1px 6px;
+    flex:none;transform:translateY(-3px);
+  }
+  h2{font-family:var(--serif);font-size:28px;margin:0;letter-spacing:-.005em;line-height:1.3}
+  h3{font-size:16.5px;margin:34px 0 10px;letter-spacing:.01em}
+  p{margin:0 0 18px}
+  strong{font-weight:650}
+  code{
+    font-family:var(--mono);font-size:.875em;background:#efeee8;
+    padding:1.5px 5px;border-radius:4px;color:#252a33;
+  }
+  ul,ol{margin:0 0 18px;padding-left:22px}
+  li{margin:7px 0}
+  li::marker{color:var(--muted)}
+
+  .callout{
+    border-left:3px solid var(--accent);background:var(--accent-soft);
+    padding:16px 20px;border-radius:0 10px 10px 0;margin:24px 0;font-size:15.5px;color:#1e2a4a;
+  }
+  .callout.warn{border-left-color:var(--accent-2);background:var(--accent-2-soft);color:#5a3a10}
+  .callout.danger{border-left-color:var(--danger);background:var(--danger-soft);color:#5c1414}
+  .callout p:last-child{margin-bottom:0}
+  .callout .tag{
+    display:block;font-family:var(--mono);font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;opacity:.7;margin-bottom:4px;
+  }
+  blockquote{
+    margin:26px 0;padding:0 0 0 20px;border-left:2px solid var(--line-2);
+    font-family:var(--serif);font-size:18px;color:var(--ink-2);font-style:italic;
+  }
+
+  .tbl-scroll{overflow-x:auto;margin:24px 0}
+  table{border-collapse:collapse;width:100%;font-size:14.5px}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;letter-spacing:.06em;color:var(--muted);font-weight:600;background:#fbfaf7}
+  td.num,th.num{font-family:var(--mono);text-align:right}
+  tbody tr:hover{background:#fbfaf7}
+
+  .formula{
+    font-family:var(--mono);background:#1b1e25;color:#e9e6dd;
+    border-radius:12px;padding:18px 20px;margin:20px 0;font-size:14.5px;
+    overflow-x:auto;line-height:2;white-space:pre-wrap;
+  }
+  .formula .cm{color:#8b93a5}
+  .formula .hl{color:#ffd48a}
+
+  /* ---- demo 外壳 ---- */
+  .demo{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);overflow:hidden;margin:26px 0;
+  }
+  .demo-top{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px 18px;border-bottom:1px solid var(--line);background:#fbfaf7;
+    font-size:12px;font-family:var(--mono);color:var(--muted);letter-spacing:.06em;
+  }
+  .dotrow{display:flex;gap:5px}
+  .dotrow i{width:8px;height:8px;border-radius:50%;background:var(--line-2);display:block}
+  .demo-body{padding:20px}
+
+  .pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .pill{
+    appearance:none;cursor:pointer;border:1px solid var(--line-2);background:#fff;
+    border-radius:999px;padding:7px 14px;font-size:13.5px;font-family:var(--sans);
+    color:var(--ink-2);transition:.15s;
+  }
+  .pill:hover{border-color:var(--ink)}
+  .pill.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .pill:disabled{opacity:.45;cursor:default}
+
+  .note{font-size:14px;color:var(--muted);margin:12px 0 0}
+
+  /* ---- 诊断面板 ---- */
+  .dx-panel{
+    border:1px solid var(--line);border-radius:12px;background:#fbfaf7;padding:16px 18px;margin-top:6px;
+  }
+  .dx-t{font-family:var(--serif);font-size:17px;margin:0 0 6px;line-height:1.45}
+  .dx-line{display:grid;grid-template-columns:64px 1fr;gap:10px;font-size:14px;line-height:1.75;padding:5px 0}
+  .dx-line b{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:600;padding-top:3px}
+  .dx-line.now b{color:var(--accent)}
+  .dx-line.no b{color:var(--danger)}
+
+  /* ---- CPU 轮转剧场 ---- */
+  .sched-ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:16px}
+  .sched-ctl label{font-size:14px;color:var(--ink-2)}
+  .sched-ctl input[type=range]{flex:1 1 200px;accent-color:var(--accent)}
+  .qbadge{
+    font-family:var(--mono);font-size:13px;background:var(--accent);color:#fff;
+    border-radius:6px;padding:3px 10px;white-space:nowrap;
+  }
+  .gantt{display:flex;width:100%;height:52px;border-radius:8px;overflow:hidden;border:1px solid var(--line-2);background:#fbfaf7}
+  .gseg{
+    display:flex;align-items:center;justify-content:center;position:relative;
+    font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;
+    border-right:1px solid rgba(255,255,255,.35);transition:.18s;cursor:default;min-width:0;
+  }
+  .gseg:last-child{border-right:0}
+  .gseg.playing{outline:3px solid #14161b;outline-offset:-3px;filter:brightness(1.12);z-index:2}
+  .seg-browser{background:#2b4ee6}
+  .seg-music{background:#0f766e}
+  .seg-download{background:#b45309}
+  .gseg .dur{position:absolute;bottom:2px;font-size:9px;opacity:.85;font-weight:400}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--ink-2)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .metric{
+    border:1px solid var(--line);border-radius:10px;background:#fbfaf7;padding:12px 14px;
+  }
+  .metric .ml{font-size:11.5px;letter-spacing:.06em;color:var(--muted)}
+  .metric .mv{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--ink);line-height:1.4}
+  .metric .mv small{font-size:12px;color:var(--muted);font-weight:400}
+
+  /* ---- 虚拟内存映射器 ---- */
+  .vm-toggle{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:14px}
+  .switch{
+    appearance:none;width:46px;height:26px;border-radius:999px;border:1px solid var(--line-2);
+    background:#e5e2d9;position:relative;cursor:pointer;transition:.2s;flex:none;
+  }
+  .switch::after{
+    content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s;
+  }
+  .switch.on{background:var(--danger);border-color:var(--danger)}
+  .switch.on::after{left:22px}
+  .vm-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .vm-col h4{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-family:var(--mono)}
+  .vm-group{margin-bottom:14px}
+  .vm-group .gl{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin-bottom:6px}
+  .vm-boxes{display:flex;flex-wrap:wrap;gap:6px}
+  .vm-box{
+    font-family:var(--mono);font-size:12px;border:1px solid var(--line-2);background:#fff;
+    border-radius:7px;padding:8px 10px;cursor:pointer;transition:.15s;color:var(--ink-2);
+  }
+  .vm-box:hover{border-color:var(--ink)}
+  .vm-box.sel{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .vm-box.disk{border-style:dashed;border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
+  .vm-frames{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .vm-frame{
+    font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:7px;
+    padding:9px 4px;text-align:center;background:#fbfaf7;color:var(--muted);transition:.15s;
+  }
+  .vm-frame .fi{display:block;font-size:10px;opacity:.6}
+  .vm-frame.used{background:var(--ok-soft);border-color:#bfe0d8;color:var(--ok)}
+  .vm-frame.hi{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);color:var(--accent);background:var(--accent-soft)}
+  .vm-detail{
+    border:1px solid var(--line);border-radius:10px;background:#fbfaf7;padding:12px 14px;
+    margin-top:16px;font-size:14px;color:var(--ink-2);line-height:1.7;min-height:52px;
+  }
+  .vm-detail b{color:var(--accent)}
+  .vm-detail .warn{color:var(--danger)}
+
+  /* ---- 挑战 ---- */
+  .levels{display:grid;gap:14px;margin:24px 0}
+  .level{
+    background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);
+    border-radius:0 12px 12px 0;padding:18px 22px;
+  }
+  .level.l2{border-left-color:#7c3aed}
+  .level.l3{border-left-color:var(--accent-2)}
+  .level .lv{font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .level h4{margin:4px 0 8px;font-size:17px;font-family:var(--serif)}
+  .level ul{margin-bottom:0;font-size:15px}
+
+  details{
+    border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0;
+    background:var(--card);
+  }
+  details summary{cursor:pointer;font-weight:600;font-size:15px;list-style:none;display:flex;gap:10px;align-items:flex-start}
+  details summary::-webkit-details-marker{display:none}
+  details summary::before{content:"Q";font-family:var(--mono);font-size:11px;color:var(--accent);border:1px solid rgba(43,78,230,.3);border-radius:4px;padding:0 5px;flex:none;transform:translateY(3px)}
+  details[open] summary{margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+  details .ans{font-size:15px;color:var(--ink-2);padding-left:2px}
+  details .ans p:last-child{margin-bottom:0}
+
+  footer{padding:44px 24px 70px;font-size:13.5px;color:var(--muted)}
+  .foot-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:center}
+  .next{
+    display:inline-flex;align-items:center;gap:10px;background:var(--card);
+    border:1px solid var(--line);border-radius:12px;padding:14px 18px;
+    box-shadow:var(--shadow);color:var(--ink);border-bottom:1px solid var(--line);
+  }
+  .next:hover{box-shadow:0 10px 28px -14px rgba(20,22,27,.25)}
+
+  @media (max-width:640px){
+    body{font-size:16px}
+    h1{font-size:30px}
+    .hero{padding:44px 20px 32px}
+    section{padding:40px 0}
+    h2{font-size:23px}
+    .navlinks{display:none}
+    .demo-body{padding:14px}
+    .dx-line{grid-template-columns:1fr;gap:0}
+    .dx-line b{padding-top:6px}
+    .metrics{grid-template-columns:1fr}
+    .vm-cols{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="brand-dot"></span>每周一个计算机小知识</div>
+    <nav class="navlinks">
+      <a href="#identity">身份</a>
+      <a href="#timeslice">时间片</a>
+      <a href="#vmem">虚拟内存</a>
+      <a href="#files">文件与设备</a>
+      <a href="#departments">分工</a>
+      <a href="#challenge">挑战</a>
+    </nav>
+  </div>
+</div>
+
+<header class="hero wrap">
+  <div class="kicker"><span class="num">06</span> Week 06 · What the OS Actually Does</div>
+  <h1>操作系统到底在干什么 —— <em>它是电脑的「大管家」</em></h1>
+  <p class="lede">
+    你同时开着微信、浏览器和音乐，它们都想要同一颗 CPU、同一块内存、同一个键盘。
+    是谁在决定谁先用、用多久、谁别碰谁？答案是操作系统 —— 一个你从来看不见，却时刻在替你跑腿、又当裁判的「大管家」。
+    这期把它请到台前，拆开它管CPU、内存、文件、设备这四件事。
+  </p>
+  <div class="meta">
+    <span>📖 阅读 <b>约 20 分钟</b></span>
+    <span>🧩 本周挑战 <b>3 个任务</b></span>
+    <span>💻 代码量 <b>0 行也能做</b></span>
+    <span>🔧 工具 <b>任务管理器</b></span>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ============ 00 identity ============ -->
+<section id="identity">
+  <div class="sec-head"><span class="sec-num">00</span><h2>先给操作系统一个身份：它不干活，它管干活的人</h2></div>
+
+  <p>
+    上期我们说：程序崩溃那一秒，唯一冷静的参与者是操作系统 —— 它是法医。
+    这期把它请到台前：几十上百个程序都想要同一颗 CPU、同一块内存、同一个键盘，
+    如果谁想用就自己抢，早就打成一锅粥。<strong>操作系统（OS）是唯一有资格分东西的人。</strong>
+  </p>
+
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>身份</th><th>干什么</th><th>生活类比</th></tr></thead>
+    <tbody>
+      <tr><td><strong>裁判</strong></td><td>决定谁先用、用多久；把程序隔开，谁也别碰别人</td><td>分配场地的体育裁判</td></tr>
+      <tr><td><strong>服务员</strong></td><td>提供统一接口，程序不用懂硬件细节，说一声就行</td><td>替你跑腿的物业前台</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>拆开来看，它管四样东西，正好对应四个「部门」：</p>
+  <ul>
+    <li><strong>CPU</strong> → 进程管理：谁先用、用多久（下一节）</li>
+    <li><strong>内存</strong> → 虚拟内存：每个程序都以为自己独占（第 02 节）</li>
+    <li><strong>硬盘</strong> → 文件系统：把 0 和 1 包装成「文件夹」（第 03 节）</li>
+    <li><strong>键鼠 / 网卡 / 显卡</strong> → 设备管理：靠驱动说同一种话（第 03 节）</li>
+  </ul>
+
+  <div class="callout">
+    <span class="tag">本期的唯一核心句</span>
+    <p><strong>程序从不直接碰硬件，它只跟操作系统说话</strong> —— OS 是硬件唯一的代言人，也是资源唯一的裁判。</p>
+  </div>
+
+  <blockquote>为什么游戏卡住时，你还能切出去看网页？因为挡在游戏和硬件之间的，是永远不会卡住的操作系统。</blockquote>
+</section>
+
+<!-- ============ 01 timeslice ============ -->
+<section id="timeslice">
+  <div class="sec-head"><span class="sec-num">01</span><h2>CPU 只有几个，程序却有一堆：时间片与「同时」的幻觉</h2></div>
+
+  <p>
+    一颗普通 CPU 同一瞬间只能执行一条指令。「同时开着微信、浏览器、音乐」是个错觉：
+    <strong>OS 把 CPU 切成几毫秒一段的「时间片」，轮流发给每个程序。</strong>
+    轮到一个程序前，还要先保存上一个的现场、载入这一个的 —— 这叫<strong>上下文切换</strong>，本身是有成本的。
+  </p>
+
+  <p>拖动时间片，看同一批任务（浏览器 9ms、音乐 5ms、下载 12ms）会怎么排班，三个数字怎么变：</p>
+
+  <div class="demo">
+    <div class="demo-top">
+      <div class="dotrow"><i></i><i></i><i></i></div>
+      <span>CPU 轮转剧场 · 一个 CPU，三个程序轮流用</span>
+    </div>
+    <div class="demo-body">
+      <div class="sched-ctl">
+        <label for="schedSlider">时间片长度</label>
+        <input type="range" id="schedSlider" min="1" max="16" step="1" value="3" />
+        <span class="qbadge" id="schedQuantum">3 ms</span>
+      </div>
+      <div class="gantt" id="schedChart"></div>
+      <div class="legend">
+        <span><i class="seg-browser"></i>浏览器（需 9ms）</span>
+        <span><i class="seg-music"></i>音乐（需 5ms）</span>
+        <span><i class="seg-download"></i>下载（需 12ms）</span>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="ml">上下文切换</div><div class="mv"><span id="schedSwitches">0</span> <small>次</small></div></div>
+        <div class="metric"><div class="ml">平均首次响应</div><div class="mv"><span id="schedResp">0</span> <small>ms</small></div></div>
+        <div class="metric"><div class="ml">全部完成</div><div class="mv"><span id="schedTotal">0</span> <small>ms</small></div></div>
+      </div>
+      <div class="pills" style="margin-top:16px;margin-bottom:0">
+        <button class="pill" id="schedPlay">▶ 逐步播放</button>
+        <button class="pill" id="schedReset">重置</button>
+      </div>
+      <p class="note">时间片太大 → 一个程序霸占 CPU，点按钮半天没反应；太小 → 换来换去，切换本身吃掉时间。<strong>OS 卡在中间取平衡。</strong></p>
+    </div>
+  </div>
+
+  <blockquote>「同时运行」是一场精心安排的轮流 —— 快到你察觉不到，却真实地一秒切换成千上万次。</blockquote>
+</section>
+
+<!-- ============ 02 vmem ============ -->
+<section id="vmem">
+  <div class="sec-head"><span class="sec-num">02</span><h2>每个程序都以为自己独占内存：虚拟内存</h2></div>
+
+  <p>
+    程序写代码时，仿佛自己独享一大片从 0 开始、连续的内存。真相是：它拿到的是<strong>「虚拟地址」，一张 OS 画的饼</strong>。
+    OS 和 CPU 里的 MMU 把「虚拟页」翻译到真实内存的「物理页框」上 —— 这些页框东一块西一块，程序完全不用知道。
+  </p>
+
+  <p>点左边任意一个虚拟页，看它被翻译到哪；再打开「内存吃紧」，看 OS 怎么把冷页搬到硬盘腾地方：</p>
+
+  <div class="demo">
+    <div class="demo-top">
+      <div class="dotrow"><i></i><i></i><i></i></div>
+      <span>虚拟内存映射器 · 连续的地址，散落的真实位置</span>
+    </div>
+    <div class="demo-body">
+      <div class="vm-toggle">
+        <button class="switch" id="vmTight" aria-label="切换内存吃紧"></button>
+        <span>内存吃紧（把冷页换到硬盘 / swap）</span>
+      </div>
+      <div class="vm-cols">
+        <div class="vm-col">
+          <h4>程序眼中的「虚拟页」（连续的 0–3）</h4>
+          <div id="vmVirtual"></div>
+        </div>
+        <div class="vm-col">
+          <h4>物理内存里的「页框」（散落各处）</h4>
+          <div class="vm-frames" id="vmPhysical"></div>
+          <p class="note" style="margin-top:10px">高亮 = 当前选中的页所在的真实位置。</p>
+        </div>
+      </div>
+      <div class="vm-detail" id="vmDetail">点左边任意一个虚拟页，看 OS 把它翻译到哪里。</div>
+      <p class="note">这套把戏一石三鸟：<strong>隔离</strong>（程序 A 碰不到 B，崩溃才不会连坐）、<strong>假装内存很大</strong>（换页）、<strong>简化程序</strong>（不用管内存条插了几根）。</p>
+    </div>
+  </div>
+
+  <blockquote>内存不够 → 卡，翻译成人话就是：OS 正忙着把页在内存和硬盘之间搬来搬去，而硬盘比内存慢几万倍。</blockquote>
+</section>
+
+<!-- ============ 03 files ============ -->
+<section id="files">
+  <div class="sec-head"><span class="sec-num">03</span><h2>「文件」和「文件夹」是操作系统编的童话</h2></div>
+
+  <p>硬盘上根本没有「文件夹」，也没有「文件」，那里只有密密麻麻的 0 和 1。<strong>「文件」是 OS 提供的一层抽象</strong>：它替你记住「这个文件名对应硬盘上的哪几块」。</p>
+
+  <ul>
+    <li><strong>删除没真删</strong>：OS 只把「这一格空了」记下来，数据还在原处 —— 这就是恢复软件能救回文件的原理。想彻底删，得把那格<strong>覆盖</strong>掉。</li>
+    <li><strong>设备也靠抽象</strong>：键盘、网卡、显卡千差万别，OS 定义统一接口，厂商写<strong>驱动</strong>来翻译。所以装新硬件常要装驱动，驱动坏了会蓝屏 —— 又接上上一期了。</li>
+    <li><strong>「一切皆文件」（Linux 哲学）</strong>：写文件、往屏幕打印、发网络数据，都能套进「往一个对象里读写」这个模子，程序不用为每种设备学一套说法。</li>
+  </ul>
+
+  <p>开机那几十秒，OS 也在接力干活，这解释了为什么<strong>重装系统后第一次开机特别慢</strong>：</p>
+  <ol>
+    <li>固件（BIOS / UEFI）通电自检，确认硬件都在；</li>
+    <li>找启动盘、加载引导程序，把内核搬进内存；</li>
+    <li>内核初始化：认出 CPU、内存、硬盘、显卡，加载驱动，挂载文件系统；</li>
+    <li>拉起第一个进程，再由它启动登录界面和后台服务。</li>
+  </ol>
+
+  <p>仓库里的十来行小脚本 <code>round_robin.py</code> 就是上一节那座「轮转剧场」的真身，核心不过一个队列加一个时间片：</p>
+  <div class="formula"><span class="cm"># week-06/round_robin.py —— 一个队列、一个时间片、跑不完排回队尾</span>
+while queue:
+    name, left = queue.pop(0)
+    run = <span class="hl">min(quantum, left)</span>       <span class="cm"># 这一片最多跑 quantum 毫秒</span>
+    left -= run
+    if left &gt; 0:
+        <span class="hl">queue.append([name, left])</span>  <span class="cm"># 没跑完，排回队尾，下次接着来</span></div>
+
+  <blockquote>你以为你在操作「文件」，其实是操作系统在背后替你操作一串编号 —— 它把冰冷的地址，讲成了你能听懂的童话。</blockquote>
+</section>
+
+<!-- ============ 04 departments ============ -->
+<section id="departments">
+  <div class="sec-head"><span class="sec-num">04</span><h2>四部门自查器：一个动作背后，OS 在忙什么</h2></div>
+
+  <p>选一个日常场景，看操作系统四个部门（CPU / 内存 / 文件 / 设备）分别是怎么被调动起来的：</p>
+
+  <div class="demo">
+    <div class="demo-top">
+      <div class="dotrow"><i></i><i></i><i></i></div>
+      <span>四部门分工自查器 ·  everyday action → OS 在忙什么</span>
+    </div>
+    <div class="demo-body">
+      <div class="pills" id="depPills"></div>
+      <div class="dx-panel" id="depPanel"></div>
+      <p class="note">任务管理器（<code>Ctrl + Shift + Esc</code>）就是 OS 给你开的「后门」，让你看见它在管什么。</p>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <span class="tag">一个实用的判断</span>
+    <p>任务管理器里<strong>磁盘 100% 但 CPU 很低</strong>，多半是内存不够在换页（或搜索服务在建索引）——
+    这时候该加内存，而不是怪 CPU。同理，结束一个不认识的进程前先搜一下，它可能是 OS 自己的管家。</p>
+  </div>
+
+  <blockquote>想看懂「电脑卡在哪」，先想清楚 OS 的四个部门里，哪一个正在满负荷运转。</blockquote>
+</section>
+
+<!-- ============ 05 challenge ============ -->
+<section id="challenge">
+  <div class="sec-head"><span class="sec-num">05</span><h2>本周挑战：抓住这位看不见的「大管家」</h2></div>
+
+  <p>
+    照旧三级任选，<strong>做完任意一级都算赢</strong>，全部用 Windows 自带工具。
+    完整步骤在 <a href="https://github.com/kinghihido/cs-weekly/blob/main/week-06/CHALLENGE.md">week-06/CHALLENGE.md</a>：
+  </p>
+
+  <div class="levels">
+    <div class="level">
+      <div class="lv">Lv 1 · 观察 · 15 分钟 · 零代码</div>
+      <h4>给大管家做一次人口普查</h4>
+      <ul>
+        <li>任务管理器数进程数，看 CPU / 内存 / 磁盘三项占用；</li>
+        <li>找出吃内存最多的前三个进程，记下名字；</li>
+        <li>回答：两三百个进程真在「同时」执行吗？</li>
+      </ul>
+    </div>
+    <div class="level l2">
+      <div class="lv">Lv 2 · 动手 · 20 分钟 · 跑一个脚本</div>
+      <h4>参观「CPU 轮转剧场」</h4>
+      <ul>
+        <li>跑 <code>python round_robin.py --quantum 1</code> 和 <code>--quantum 16</code>；</li>
+        <li>先猜后验：切换次数、首次响应怎么变？</li>
+        <li><code>--tradeoff</code> 横扫 1/2/4/8/16ms，填一张小表。</li>
+      </ul>
+    </div>
+    <div class="level l3">
+      <div class="lv">Lv 3 · 探索 · 30 分钟 · 逼出虚拟内存</div>
+      <h4>亲眼看 OS 把内存搬到硬盘</h4>
+      <ul>
+        <li>开几十个标签页，让内存逼近上限（先存好文档）；</li>
+        <li>盯磁盘占用跳高、切窗口变卡 —— 这就是换页；</li>
+        <li>终极题：加内存条能治好所有「磁盘 100%」吗？</li>
+      </ul>
+    </div>
+  </div>
+
+  <details>
+    <summary>程序卡死时，为什么切出去看网页通常没事？</summary>
+    <div class="ans"><p>因为 OS 是程序和硬件之间唯一的裁判。每个程序拿到的是被隔离的虚拟地址和时间片，卡死的程序只是在自己的时间片里打转 —— 它碰不到别的程序的内存，也抢不走别的程序的 CPU。唯一的例外是驱动/内核层出事（蓝屏），那是裁判自己倒了。</p></div>
+  </details>
+  <details>
+    <summary>时间片设得越小，电脑就一定越快吗？</summary>
+    <div class="ans"><p>不是。时间片越小，每个程序的首次响应越快，但 CPU 花在「保存现场 / 载入现场」上的切换次数也越多，切换本身不干正事。所以 OS 取一个中间值（几毫秒到十几毫秒），既让你觉得「同时在响应」，又不让切换开销吃掉太多 CPU。</p></div>
+  </details>
+  <details>
+    <summary>删掉的文件还能恢复，那「彻底删除」到底删了什么？</summary>
+    <div class="ans"><p>普通删除只是把文件登记簿里那条记录划掉、把那一格标成「可覆盖」，数据还原封不动躺在盘上，所以能被扫出来。彻底删除（安全擦除）是往那一格反复写随机数据把它覆盖 —— 覆盖之后，原来的 0 和 1 才真正不存在了。</p></div>
+  </details>
+
+  <div class="callout">
+    <span class="tag">交作业</span>
+    <p>去仓库 <a href="https://github.com/kinghihido/cs-weekly/issues/new">开一个 Issue</a>，标题写
+    <code>Week06 打卡 · Lv1（或 Lv2 / Lv3）</code>，正文贴截图或数字就行，不用写作文。</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap">
+  <div class="foot-row">
+    <a class="next" href="../week-05/index.html"><span style="color:var(--muted)">←</span><span>上期：程序为什么会崩</span></a>
+    <span>每周一个计算机小知识 · 第 06 期 · 系统软件向</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ============ CPU 轮转剧场 ============ */
+  var TASKS = [
+    {name:'浏览器', left:9, cls:'seg-browser'},
+    {name:'音乐',   left:5, cls:'seg-music'},
+    {name:'下载',   left:12, cls:'seg-download'}
+  ];
+  var schedTimer = null;
+
+  function simulate(quantum){
+    var queue = TASKS.map(function(t){ return {name:t.name, left:t.left, cls:t.cls}; });
+    var t = 0, timeline = [], first = {}, finish = {};
+    while(queue.length){
+      var cur = queue.shift();
+      if(!(cur.name in first)) first[cur.name] = t;
+      if(cur.left <= 0){ finish[cur.name] = t; continue; }
+      var run = Math.min(quantum, cur.left);
+      timeline.push({name:cur.name, cls:cur.cls, start:t, run:run});
+      t += run;
+      cur.left -= run;
+      if(cur.left > 0){ queue.push(cur); }
+      else { finish[cur.name] = t; }
+    }
+    var sw = 0;
+    for(var i=1;i<timeline.length;i++){ if(timeline[i].name!==timeline[i-1].name) sw++; }
+    var fsum = 0;
+    for(var k in first){ fsum += first[k]; }
+    var avgFirst = fsum / Object.keys(first).length;
+    return {timeline:timeline, switches:sw, avgFirst:avgFirst, total:t};
+  }
+
+  function renderSched(){
+    var q = parseInt(document.getElementById('schedSlider').value, 10);
+    document.getElementById('schedQuantum').textContent = q + ' ms';
+    var r = simulate(q);
+    var total = r.total;
+    var chart = document.getElementById('schedChart');
+    chart.innerHTML = '';
+    r.timeline.forEach(function(seg){
+      var d = document.createElement('div');
+      d.className = 'gseg ' + seg.cls;
+      d.style.width = (seg.run / total * 100) + '%';
+      d.title = seg.name + ' ' + seg.start + '–' + (seg.start + seg.run) + 'ms';
+      var lab = document.createElement('span');
+      lab.textContent = ({'浏览器':'浏','音乐':'音','下载':'下'})[seg.name] || seg.name.charAt(0);
+      d.appendChild(lab);
+      if(seg.run >= 3){
+        var dur = document.createElement('span');
+        dur.className = 'dur';
+        dur.textContent = seg.run + 'ms';
+        d.appendChild(dur);
+      }
+      chart.appendChild(d);
+    });
+    document.getElementById('schedSwitches').textContent = r.switches;
+    document.getElementById('schedResp').textContent = r.avgFirst.toFixed(1);
+    document.getElementById('schedTotal').textContent = r.total;
+    stopPlay();
+  }
+
+  function stopPlay(){
+    if(schedTimer){ clearInterval(schedTimer); schedTimer = null; }
+    var segs = document.querySelectorAll('#schedChart .gseg');
+    for(var i=0;i<segs.length;i++){ segs[i].classList.remove('playing'); }
+  }
+
+  document.getElementById('schedSlider').addEventListener('input', renderSched);
+  document.getElementById('schedReset').addEventListener('click', function(){
+    stopPlay();
+    document.getElementById('schedSlider').value = 3;
+    renderSched();
+  });
+  document.getElementById('schedPlay').addEventListener('click', function(){
+    stopPlay();
+    var segs = document.querySelectorAll('#schedChart .gseg');
+    var i = 0;
+    schedTimer = setInterval(function(){
+      if(i > 0){ segs[i-1].classList.remove('playing'); }
+      if(i >= segs.length){ stopPlay(); return; }
+      segs[i].classList.add('playing');
+      i++;
+    }, 380);
+  });
+  renderSched();
+
+  /* ============ 虚拟内存映射器 ============ */
+  var VMAP = {
+    A:['3','0','6','2'],   // A 的第 0..3 虚拟页 → 物理页框号
+    B:['5','1','7','4']
+  };
+  var SWAPPED = ['A2','B1'];  // 内存吃紧时被换到硬盘的页
+  var vmTight = false;
+  var vmSel = null;
+
+  function isDisk(prog, idx){ return vmTight && SWAPPED.indexOf(prog + idx) >= 0; }
+  function frameOf(prog, idx){ return VMAP[prog][idx]; }
+
+  function renderVM(){
+    var host = document.getElementById('vmVirtual');
+    host.innerHTML = '';
+    ['A','B'].forEach(function(prog){
+      var grp = document.createElement('div');
+      grp.className = 'vm-group';
+      var gl = document.createElement('div');
+      gl.className = 'gl';
+      gl.textContent = '程序 ' + prog;
+      grp.appendChild(gl);
+      var boxes = document.createElement('div');
+      boxes.className = 'vm-boxes';
+      for(var i=0;i<4;i++){
+        (function(idx){
+          var key = prog + idx;
+          var b = document.createElement('div');
+          b.className = 'vm-box' + (vmSel===key?' sel':'') + (isDisk(prog,idx)?' disk':'');
+          b.textContent = prog + idx;
+          b.title = '虚拟页 ' + key;
+          b.addEventListener('click', function(){
+            vmSel = key;
+            renderVM();
+          });
+          boxes.appendChild(b);
+        })(i);
+      }
+      grp.appendChild(boxes);
+      host.appendChild(grp);
+    });
+
+    var phys = document.getElementById('vmPhysical');
+    phys.innerHTML = '';
+    for(var f=0;f<8;f++){
+      var owner = null, oi = -1;
+      ['A','B'].forEach(function(prog){
+        for(var i=0;i<4;i++){
+          if(frameOf(prog,i)===String(f) && !isDisk(prog,i)){ owner = prog; oi = i; }
+        }
+      });
+      var fr = document.createElement('div');
+      fr.className = 'vm-frame' + (owner?' used':'');
+      if(vmSel && owner && (vmSel===owner+oi)){ fr.className += ' hi'; }
+      var fi = document.createElement('span');
+      fi.className = 'fi';
+      fi.textContent = '框 ' + f;
+      fr.appendChild(fi);
+      fr.appendChild(document.createTextNode(owner ? (owner+oi) : '空'));
+      phys.appendChild(fr);
+    }
+
+    var detail = document.getElementById('vmDetail');
+    if(!vmSel){
+      detail.innerHTML = '点左边任意一个虚拟页，看 OS 把它翻译到哪里。';
+      return;
+    }
+    var prog = vmSel.charAt(0), idx = parseInt(vmSel.charAt(1),10);
+    if(isDisk(prog,idx)){
+      detail.innerHTML = '<b>程序 ' + prog + ' 的第 ' + idx + ' 页</b> → <span class="warn">已被换到硬盘（swap）</span>。<br>' +
+        '物理内存吃紧，OS 把这页搬去硬盘腾地方。现在要访问它，得先搬回内存 —— 慢约几万倍，这就是「内存不够→卡」的真面目。';
+    } else {
+      detail.innerHTML = '<b>程序 ' + prog + ' 的第 ' + idx + ' 页</b> → 物理内存 <b>第 ' + frameOf(prog,idx) + ' 号页框</b>（已高亮）。<br>' +
+        '程序以为自己拿到的是连续的「' + idx + '」，真实位置却散落在内存的某个角落 —— 这个翻译由 OS 和 CPU 里的 MMU 一起完成，程序毫无感知。';
+    }
+  }
+
+  document.getElementById('vmTight').addEventListener('click', function(){
+    vmTight = !vmTight;
+    this.classList.toggle('on', vmTight);
+    renderVM();
+  });
+  renderVM();
+
+  /* ============ 四部门自查器 ============ */
+  var DEPS = {
+    open: {name:'双击打开一个软件', rows:[
+      ['CPU','给这个程序分配时间片，让它开始轮流用 CPU。'],
+      ['内存','划一片虚拟地址给它，建立到物理内存的映射表。'],
+      ['文件','找到可执行文件，把它从硬盘读进内存。'],
+      ['设备','按需接上键鼠、网卡等接口，程序不用自己管。']
+    ], verdict:'一次双击，四个部门同时启动 —— 你看到的「打开」，是 OS 一整套调度。'},
+    usb: {name:'插上一只 U 盘', rows:[
+      ['CPU','处理插入事件，唤醒对应服务。'],
+      ['内存','给驱动和缓存分配空间。'],
+      ['文件','挂载文件系统，让盘符出现在「此电脑」。'],
+      ['设备','调用驱动识别硬件 —— 没驱动就只认得「有个东西插进来了」。']
+    ], verdict:'设备管理部是主角：硬件再新，也得有驱动翻译，OS 才听得懂它说话。'},
+    full: {name:'开太多程序，卡成幻灯片', rows:[
+      ['CPU','时间片被切得越来越碎，切换开销上升。'],
+      ['内存','物理内存吃紧 → 开始把冷页换到硬盘。'],
+      ['文件','页面文件（swap）读写猛增，磁盘占用飙到 100%。'],
+      ['设备','硬盘灯狂闪 —— 慢在搬运，不是 CPU 不行。']
+    ], verdict:'这时候该加内存，而不是怪 CPU —— 磁盘 100% + CPU 很低，是换页的典型指纹。'},
+    crash: {name:'某个程序崩溃了', rows:[
+      ['CPU','收回它占的时间片，不再调度它。'],
+      ['内存','回收它的虚拟地址空间，写崩溃转储。'],
+      ['文件','释放它打开的文件句柄。'],
+      ['设备','通知看护进程弹窗，其余设备毫发无伤。']
+    ], verdict:'这正是上期的收尸流程 —— 因为程序被 OS 隔离着，一个死了，其他照样跑。'},
+    multi: {name:'游戏卡住，音乐还在放', rows:[
+      ['CPU','游戏在自己的时间片里打转，音乐照样轮到自己的片。'],
+      ['内存','两者地址被隔离，游戏翻不出音乐的墙。'],
+      ['文件','各自读写各自的文件，互不干扰。'],
+      ['设备','音频走驱动持续输出，不受游戏卡住影响。']
+    ], verdict:'「卡住却不连坐」是虚拟内存隔离 + 时间片调度联手的直接结果 —— OS 这个裁判当得值。'}
+  };
+  var depKey = 'open';
+
+  function renderDep(){
+    var d = DEPS[depKey];
+    var html = '<p class="dx-t">' + d.name + '</p>';
+    d.rows.forEach(function(r){
+      html += '<div class="dx-line now"><b>' + r[0] + '</b><span>' + r[1] + '</span></div>';
+    });
+    html += '<div class="dx-line"><b>结论</b><span>' + d.verdict + '</span></div>';
+    document.getElementById('depPanel').innerHTML = html;
+  }
+  var depWrap = document.getElementById('depPills');
+  Object.keys(DEPS).forEach(function(k){
+    var b = document.createElement('button');
+    b.className = 'pill' + (k===depKey?' active':'');
+    b.textContent = DEPS[k].name;
+    b.addEventListener('click', function(){
+      depKey = k;
+      depWrap.querySelectorAll('.pill').forEach(function(p){ p.classList.remove('active'); });
+      b.classList.add('active');
+      renderDep();
+    });
+    depWrap.appendChild(b);
+  });
+  renderDep();
+})();
+</script>
+<style>
+#jdc-home{position:fixed;left:18px;bottom:18px;width:44px;height:44px;border-radius:50%;background:#2b4ee6;color:#f5ead8;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.16);z-index:40;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;text-decoration:none}
+#jdc-home:hover{transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 10px 24px rgba(0,0,0,.34),inset 0 0 0 1px rgba(255,255,255,.22)}
+#jdc-home:active{transform:scale(.94)}
+#jdc-home:focus-visible{outline:2px solid #f5ead8;outline-offset:3px}
+#jdc-home svg{width:20px;height:20px;display:block}
+@media print{#jdc-home{display:none}}
+</style>
+<a id="jdc-home" href="https://kinghihido.github.io/jidacheng/" title="返回集大成者 · 个人档案总台" aria-label="返回集大成者 · 个人档案总台"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M10 20v-5h4v5"/></svg></a>
+</body>
+</html>

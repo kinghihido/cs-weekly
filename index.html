@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>第 06 期 · 操作系统到底在干什么 —— 它是电脑的「大管家」</title>
-<meta name="description" content="每周一个计算机小知识 · 第 06 期（爱好者版）：操作系统到底在干什么 —— 进程调度与时间片、虚拟内存与换页、文件系统与驱动、开机流程。含 CPU 轮转剧场、虚拟内存映射器与四部门自查器。" />
+<title>第 07 期 · 显卡与 AI 训练 —— 画图的手，怎么算起了 AI</title>
+<meta name="description" content="每周一个计算机小知识 · 第 07 期（爱好者版）：显卡与 AI 训练 —— 为什么训练 AI 非得用显卡：并行、显存、精度、训练与推理。含并行赛跑器、显存账本与精度取舍器。" />
 <meta property="og:title" content="计算机小知识 · 每周一条" />
-<meta property="og:description" content="给爱好者的计算机常识课：每期讲清一个天天在用但说不明白的东西。第 06 期：操作系统到底在干什么。" />
+<meta property="og:description" content="给爱好者的计算机常识课：每期讲清一个天天在用但说不明白的东西。第 07 期：显卡与 AI 训练。" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://kinghihido.github.io/cs-weekly/" />
 <style>
@@ -155,87 +155,65 @@
   .pill:hover{border-color:var(--ink)}
   .pill.active{background:var(--ink);color:#fff;border-color:var(--ink)}
   .pill:disabled{opacity:.45;cursor:default}
-
   .note{font-size:14px;color:var(--muted);margin:12px 0 0}
 
-  /* ---- 诊断面板 ---- */
-  .dx-panel{
-    border:1px solid var(--line);border-radius:12px;background:#fbfaf7;padding:16px 18px;margin-top:6px;
-  }
-  .dx-t{font-family:var(--serif);font-size:17px;margin:0 0 6px;line-height:1.45}
-  .dx-line{display:grid;grid-template-columns:64px 1fr;gap:10px;font-size:14px;line-height:1.75;padding:5px 0}
-  .dx-line b{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:600;padding-top:3px}
-  .dx-line.now b{color:var(--accent)}
-  .dx-line.no b{color:var(--danger)}
-
-  /* ---- CPU 轮转剧场 ---- */
-  .sched-ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:16px}
-  .sched-ctl label{font-size:14px;color:var(--ink-2)}
-  .sched-ctl input[type=range]{flex:1 1 200px;accent-color:var(--accent)}
-  .qbadge{
+  /* ---- 并行赛跑器 ---- */
+  .race-ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:18px}
+  .race-ctl label{font-size:14px;color:var(--ink-2)}
+  .race-ctl input[type=range]{flex:1 1 200px;accent-color:var(--accent)}
+  .taskbadge{
     font-family:var(--mono);font-size:13px;background:var(--accent);color:#fff;
     border-radius:6px;padding:3px 10px;white-space:nowrap;
   }
-  .gantt{display:flex;width:100%;height:52px;border-radius:8px;overflow:hidden;border:1px solid var(--line-2);background:#fbfaf7}
-  .gseg{
-    display:flex;align-items:center;justify-content:center;position:relative;
-    font-family:var(--mono);font-size:12px;font-weight:700;color:#fff;
-    border-right:1px solid rgba(255,255,255,.35);transition:.18s;cursor:default;min-width:0;
-  }
-  .gseg:last-child{border-right:0}
-  .gseg.playing{outline:3px solid #14161b;outline-offset:-3px;filter:brightness(1.12);z-index:2}
-  .seg-browser{background:#2b4ee6}
-  .seg-music{background:#0f766e}
-  .seg-download{background:#b45309}
-  .gseg .dur{position:absolute;bottom:2px;font-size:9px;opacity:.85;font-weight:400}
-  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--ink-2)}
-  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
-  .metric{
-    border:1px solid var(--line);border-radius:10px;background:#fbfaf7;padding:12px 14px;
-  }
-  .metric .ml{font-size:11.5px;letter-spacing:.06em;color:var(--muted)}
-  .metric .mv{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--ink);line-height:1.4}
-  .metric .mv small{font-size:12px;color:var(--muted);font-weight:400}
+  .lane{display:grid;grid-template-columns:96px 1fr 78px;gap:12px;align-items:center;margin:14px 0}
+  .lane-name{font-size:14px;font-weight:600}
+  .lane-name small{display:block;font-size:11px;color:var(--muted);font-weight:400;font-family:var(--mono)}
+  .lane-track{height:30px;border-radius:8px;background:#f0eee8;border:1px solid var(--line);overflow:hidden;position:relative}
+  .lane-fill{height:100%;width:0;border-radius:7px;transition:width .05s linear;display:flex;align-items:center;justify-content:flex-end;padding-right:8px}
+  .lane-fill.cpu{background:linear-gradient(90deg,#3d424d,#14161b)}
+  .lane-fill.gpu{background:linear-gradient(90deg,#5b7cff,#2b4ee6)}
+  .lane-fill span{font-family:var(--mono);font-size:11px;color:#fff;font-weight:700}
+  .lane-time{font-family:var(--mono);font-size:14px;text-align:right;color:var(--ink)}
+  .race-out{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+  .race-out .ro{border:1px solid var(--line);border-radius:10px;background:#fbfaf7;padding:12px 14px}
+  .race-out .rl{font-size:11.5px;letter-spacing:.05em;color:var(--muted)}
+  .race-out .rv{font-family:var(--mono);font-size:21px;font-weight:700;color:var(--ink);line-height:1.4}
+  .race-out .rv.hl{color:var(--accent)}
 
-  /* ---- 虚拟内存映射器 ---- */
-  .vm-toggle{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:14px}
-  .switch{
-    appearance:none;width:46px;height:26px;border-radius:999px;border:1px solid var(--line-2);
-    background:#e5e2d9;position:relative;cursor:pointer;transition:.2s;flex:none;
-  }
-  .switch::after{
-    content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
-    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s;
-  }
-  .switch.on{background:var(--danger);border-color:var(--danger)}
-  .switch.on::after{left:22px}
-  .vm-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-  .vm-col h4{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-family:var(--mono)}
-  .vm-group{margin-bottom:14px}
-  .vm-group .gl{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin-bottom:6px}
-  .vm-boxes{display:flex;flex-wrap:wrap;gap:6px}
-  .vm-box{
-    font-family:var(--mono);font-size:12px;border:1px solid var(--line-2);background:#fff;
-    border-radius:7px;padding:8px 10px;cursor:pointer;transition:.15s;color:var(--ink-2);
-  }
-  .vm-box:hover{border-color:var(--ink)}
-  .vm-box.sel{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
-  .vm-box.disk{border-style:dashed;border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
-  .vm-frames{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-  .vm-frame{
-    font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:7px;
-    padding:9px 4px;text-align:center;background:#fbfaf7;color:var(--muted);transition:.15s;
-  }
-  .vm-frame .fi{display:block;font-size:10px;opacity:.6}
-  .vm-frame.used{background:var(--ok-soft);border-color:#bfe0d8;color:var(--ok)}
-  .vm-frame.hi{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);color:var(--accent);background:var(--accent-soft)}
-  .vm-detail{
-    border:1px solid var(--line);border-radius:10px;background:#fbfaf7;padding:12px 14px;
-    margin-top:16px;font-size:14px;color:var(--ink-2);line-height:1.7;min-height:52px;
-  }
-  .vm-detail b{color:var(--accent)}
-  .vm-detail .warn{color:var(--danger)}
+  /* ---- 显存账本 ---- */
+  .vram-set{display:flex;flex-wrap:wrap;gap:18px 26px;margin-bottom:20px}
+  .vram-set .grp{min-width:180px}
+  .vram-set .gl{font-size:12px;letter-spacing:.06em;color:var(--muted);margin-bottom:8px;font-family:var(--mono)}
+  .vram-num{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}
+  .vram-num .vn{border:1px solid var(--line);border-radius:10px;background:#fbfaf7;padding:12px 14px}
+  .vram-num .vl{font-size:11.5px;color:var(--muted)}
+  .vram-num .vv{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--ink)}
+  .vram-num .vv.need{color:var(--danger)}
+  .cardlist{margin-top:18px}
+  .cardlist .cl{font-size:12px;letter-spacing:.06em;color:var(--muted);margin-bottom:10px;font-family:var(--mono)}
+  .crow{display:grid;grid-template-columns:88px 1fr 84px;gap:12px;align-items:center;margin:9px 0;font-size:13.5px}
+  .crow .cname{font-weight:600}
+  .crow .cbar{height:20px;border-radius:6px;background:#f0eee8;border:1px solid var(--line);overflow:hidden;position:relative}
+  .crow .cbar i{display:block;height:100%;border-radius:5px;transition:width .25s}
+  .crow .cbar i.fit{background:var(--ok)}
+  .crow .cbar i.over{background:var(--danger)}
+  .crow .cverdict{font-family:var(--mono);font-size:12px;text-align:right}
+  .crow .cverdict.fit{color:var(--ok)}
+  .crow .cverdict.over{color:var(--danger)}
+  .crow .cbar .needle{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);left:0;transition:left .25s}
+
+  /* ---- 精度取舍器 ---- */
+  .prec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:6px}
+  .prec-cell{border:1px solid var(--line);border-radius:10px;background:#fbfaf7;padding:12px 14px}
+  .prec-cell .orig{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:6px}
+  .prec-cell .stored{font-family:var(--mono);font-size:19px;font-weight:700;color:var(--ink)}
+  .prec-cell .err{font-family:var(--mono);font-size:11.5px;margin-top:4px;color:var(--muted)}
+  .prec-cell .err.big{color:var(--danger);font-weight:600}
+  .prec-foot{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+  .prec-foot .pf{border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px 14px;text-align:center}
+  .prec-foot .pl{font-size:11.5px;color:var(--muted)}
+  .prec-foot .pv{font-family:var(--mono);font-size:19px;font-weight:700;margin-top:2px}
+  .prec-foot .pv small{font-size:12px;color:var(--muted);font-weight:400}
 
   /* ---- 挑战 ---- */
   .levels{display:grid;gap:14px;margin:24px 0}
@@ -277,10 +255,12 @@
     h2{font-size:23px}
     .navlinks{display:none}
     .demo-body{padding:14px}
-    .dx-line{grid-template-columns:1fr;gap:0}
-    .dx-line b{padding-top:6px}
-    .metrics{grid-template-columns:1fr}
-    .vm-cols{grid-template-columns:1fr}
+    .race-out{grid-template-columns:1fr}
+    .lane{grid-template-columns:74px 1fr 62px;gap:8px}
+    .vram-num{grid-template-columns:1fr 1fr}
+    .prec-grid{grid-template-columns:1fr}
+    .prec-foot{grid-template-columns:1fr}
+    .crow{grid-template-columns:70px 1fr 70px;gap:8px}
   }
 </style>
 </head>
@@ -292,28 +272,28 @@
     <div class="brand"><span class="brand-dot"></span>每周一个计算机小知识</div>
     <nav class="navlinks">
       <a href="#identity">身份</a>
-      <a href="#timeslice">时间片</a>
-      <a href="#vmem">虚拟内存</a>
-      <a href="#files">文件与设备</a>
-      <a href="#departments">分工</a>
+      <a href="#parallel">并行</a>
+      <a href="#vram">显存</a>
+      <a href="#precision">精度</a>
+      <a href="#practice">训练与推理</a>
       <a href="#challenge">挑战</a>
     </nav>
   </div>
 </div>
 
 <header class="hero wrap">
-  <div class="kicker"><span class="num">06</span> Week 06 · What the OS Actually Does</div>
-  <h1>操作系统到底在干什么 —— <em>它是电脑的「大管家」</em></h1>
+  <div class="kicker"><span class="num">07</span> Week 07 · Why AI Runs on Graphics Cards</div>
+  <h1>显卡与 AI 训练 —— <em>画图的手，怎么算起了 AI</em></h1>
   <p class="lede">
-    你同时开着微信、浏览器和音乐，它们都想要同一颗 CPU、同一块内存、同一个键盘。
-    是谁在决定谁先用、用多久、谁别碰谁？答案是操作系统 —— 一个你从来看不见，却时刻在替你跑腿、又当裁判的「大管家」。
-    这期把它请到台前，拆开它管CPU、内存、文件、设备这四件事。
+    你听说「训练 AI 要买显卡」，可显卡明明是用来打游戏、画画面的。
+    为什么一块「画图的卡」，突然成了 AI 的心脏？这期拆开显卡，看它凭什么比 CPU 更适合训练 AI ——
+    顺便搞懂那个让无数人抓狂的问题：<strong>「显存不够」到底是怎么回事。</strong>
   </p>
   <div class="meta">
     <span>📖 阅读 <b>约 20 分钟</b></span>
     <span>🧩 本周挑战 <b>3 个任务</b></span>
     <span>💻 代码量 <b>0 行也能做</b></span>
-    <span>🔧 工具 <b>任务管理器</b></span>
+    <span>🎮 工具 <b>任务管理器</b></span>
   </div>
 </header>
 
@@ -321,240 +301,258 @@
 
 <!-- ============ 00 identity ============ -->
 <section id="identity">
-  <div class="sec-head"><span class="sec-num">00</span><h2>先给操作系统一个身份：它不干活，它管干活的人</h2></div>
+  <div class="sec-head"><span class="sec-num">00</span><h2>先认清显卡：它本来是画图的</h2></div>
 
   <p>
-    上期我们说：程序崩溃那一秒，唯一冷静的参与者是操作系统 —— 它是法医。
-    这期把它请到台前：几十上百个程序都想要同一颗 CPU、同一块内存、同一个键盘，
-    如果谁想用就自己抢，早就打成一锅粥。<strong>操作系统（OS）是唯一有资格分东西的人。</strong>
+    显卡（GPU）全称「图形处理器」。它出生时的唯一工作，就是把游戏和画面<strong>画出来</strong>。
+    一块屏幕有两三百万个像素，每一帧都要算出每个像素是什么颜色 —— 这是几百万道<strong>互不相关、但算法一样</strong>的小题。
+  </p>
+  <p>
+    干这种活，不需要多聪明的脑子，需要的是<strong>很多只手一起算</strong>。于是显卡被造成了一个「人海战术」专家。
+    多年后人们发现：AI 训练要做的，恰好也是海量重复的同类运算 —— 两个需求一拍即合。
   </p>
 
   <div class="tbl-scroll">
   <table>
-    <thead><tr><th>身份</th><th>干什么</th><th>生活类比</th></tr></thead>
+    <thead><tr><th></th><th>CPU（中央处理器）</th><th>GPU（显卡 / 图形处理器）</th></tr></thead>
     <tbody>
-      <tr><td><strong>裁判</strong></td><td>决定谁先用、用多久；把程序隔开，谁也别碰别人</td><td>分配场地的体育裁判</td></tr>
-      <tr><td><strong>服务员</strong></td><td>提供统一接口，程序不用懂硬件细节，说一声就行</td><td>替你跑腿的物业前台</td></tr>
+      <tr><td><strong>核心数</strong></td><td>几个到十几个，每个都很强</td><td>几千个，每个都比较简单</td></tr>
+      <tr><td><strong>擅长</strong></td><td>复杂的、有先后的逻辑判断</td><td>海量重复的同类计算</td></tr>
+      <tr><td><strong>类比</strong></td><td>几位博学的教授</td><td>几千个只会加减乘除的小学生</td></tr>
+      <tr><td><strong>分工</strong></td><td>什么活都能接，负责指挥调度</td><td>只会一种活，但快到离谱</td></tr>
     </tbody>
   </table>
   </div>
 
-  <p>拆开来看，它管四样东西，正好对应四个「部门」：</p>
-  <ul>
-    <li><strong>CPU</strong> → 进程管理：谁先用、用多久（下一节）</li>
-    <li><strong>内存</strong> → 虚拟内存：每个程序都以为自己独占（第 02 节）</li>
-    <li><strong>硬盘</strong> → 文件系统：把 0 和 1 包装成「文件夹」（第 03 节）</li>
-    <li><strong>键鼠 / 网卡 / 显卡</strong> → 设备管理：靠驱动说同一种话（第 03 节）</li>
-  </ul>
-
   <div class="callout">
     <span class="tag">本期的唯一核心句</span>
-    <p><strong>程序从不直接碰硬件，它只跟操作系统说话</strong> —— OS 是硬件唯一的代言人，也是资源唯一的裁判。</p>
+    <p><strong>AI 训练的本质是海量、重复、简单的乘加运算</strong> —— 这恰好是显卡「人海战术」的老本行。CPU 不是不行，是让它干这个太浪费。</p>
   </div>
 
-  <blockquote>为什么游戏卡住时，你还能切出去看网页？因为挡在游戏和硬件之间的，是永远不会卡住的操作系统。</blockquote>
+  <blockquote>让教授去抄一亿遍乘法表，不如叫三千个小学生来 —— 这就是显卡赢下 AI 的全部秘密。</blockquote>
 </section>
 
-<!-- ============ 01 timeslice ============ -->
-<section id="timeslice">
-  <div class="sec-head"><span class="sec-num">01</span><h2>CPU 只有几个，程序却有一堆：时间片与「同时」的幻觉</h2></div>
+<!-- ============ 01 parallel ============ -->
+<section id="parallel">
+  <div class="sec-head"><span class="sec-num">01</span><h2>几千只手一起算：什么是「并行」</h2></div>
 
   <p>
-    一颗普通 CPU 同一瞬间只能执行一条指令。「同时开着微信、浏览器、音乐」是个错觉：
-    <strong>OS 把 CPU 切成几毫秒一段的「时间片」，轮流发给每个程序。</strong>
-    轮到一个程序前，还要先保存上一个的现场、载入这一个的 —— 这叫<strong>上下文切换</strong>，本身是有成本的。
+    <strong>并行</strong>就是「同一时刻干很多件同类小事」。CPU 像几位教授，一件一件啃复杂问题；
+    GPU 像几千个小学生，把一大堆简单题分下去，同时开算。AI 训练里的核心运算叫<strong>矩阵乘法</strong>，
+    拆开看就是海量的「乘一下、加起来」，没有复杂的先后依赖 —— 正好可以拆给几千只手。
   </p>
 
-  <p>拖动时间片，看同一批任务（浏览器 9ms、音乐 5ms、下载 12ms）会怎么排班，三个数字怎么变：</p>
+  <p>拖动任务量，看同一批「乘法题」交给 CPU 和 GPU 分别要多久（<strong>数字为演示用的简化模型</strong>，只为说明比例）：</p>
 
   <div class="demo">
     <div class="demo-top">
       <div class="dotrow"><i></i><i></i><i></i></div>
-      <span>CPU 轮转剧场 · 一个 CPU，三个程序轮流用</span>
+      <span>并行赛跑器 · 同一批题，谁先算完</span>
     </div>
     <div class="demo-body">
-      <div class="sched-ctl">
-        <label for="schedSlider">时间片长度</label>
-        <input type="range" id="schedSlider" min="1" max="16" step="1" value="3" />
-        <span class="qbadge" id="schedQuantum">3 ms</span>
+      <div class="race-ctl">
+        <label for="raceSlider">乘法题数量</label>
+        <input type="range" id="raceSlider" min="1" max="5" step="1" value="3" />
+        <span class="taskbadge" id="raceTask">100 万道</span>
       </div>
-      <div class="gantt" id="schedChart"></div>
-      <div class="legend">
-        <span><i class="seg-browser"></i>浏览器（需 9ms）</span>
-        <span><i class="seg-music"></i>音乐（需 5ms）</span>
-        <span><i class="seg-download"></i>下载（需 12ms）</span>
+      <div class="lane">
+        <div class="lane-name">CPU<small>8 位教授</small></div>
+        <div class="lane-track"><div class="lane-fill cpu" id="raceCpuBar"><span id="raceCpuPct"></span></div></div>
+        <div class="lane-time" id="raceCpuTime">—</div>
       </div>
-      <div class="metrics">
-        <div class="metric"><div class="ml">上下文切换</div><div class="mv"><span id="schedSwitches">0</span> <small>次</small></div></div>
-        <div class="metric"><div class="ml">平均首次响应</div><div class="mv"><span id="schedResp">0</span> <small>ms</small></div></div>
-        <div class="metric"><div class="ml">全部完成</div><div class="mv"><span id="schedTotal">0</span> <small>ms</small></div></div>
+      <div class="lane">
+        <div class="lane-name">GPU<small>2048 只手</small></div>
+        <div class="lane-track"><div class="lane-fill gpu" id="raceGpuBar"><span id="raceGpuPct"></span></div></div>
+        <div class="lane-time" id="raceGpuTime">—</div>
       </div>
-      <div class="pills" style="margin-top:16px;margin-bottom:0">
-        <button class="pill" id="schedPlay">▶ 逐步播放</button>
-        <button class="pill" id="schedReset">重置</button>
+      <div class="race-out">
+        <div class="ro"><div class="rl">CPU 用时</div><div class="rv" id="raceCpuOut">—</div></div>
+        <div class="ro"><div class="rl">GPU 用时</div><div class="rv" id="raceGpuOut">—</div></div>
+        <div class="ro"><div class="rl">GPU 快了</div><div class="rv hl" id="raceSpeed">—</div></div>
       </div>
-      <p class="note">时间片太大 → 一个程序霸占 CPU，点按钮半天没反应；太小 → 换来换去，切换本身吃掉时间。<strong>OS 卡在中间取平衡。</strong></p>
-    </div>
-  </div>
-
-  <blockquote>「同时运行」是一场精心安排的轮流 —— 快到你察觉不到，却真实地一秒切换成千上万次。</blockquote>
-</section>
-
-<!-- ============ 02 vmem ============ -->
-<section id="vmem">
-  <div class="sec-head"><span class="sec-num">02</span><h2>每个程序都以为自己独占内存：虚拟内存</h2></div>
-
-  <p>
-    程序写代码时，仿佛自己独享一大片从 0 开始、连续的内存。真相是：它拿到的是<strong>「虚拟地址」，一张 OS 画的饼</strong>。
-    OS 和 CPU 里的 MMU 把「虚拟页」翻译到真实内存的「物理页框」上 —— 这些页框东一块西一块，程序完全不用知道。
-  </p>
-
-  <p>点左边任意一个虚拟页，看它被翻译到哪；再打开「内存吃紧」，看 OS 怎么把冷页搬到硬盘腾地方：</p>
-
-  <div class="demo">
-    <div class="demo-top">
-      <div class="dotrow"><i></i><i></i><i></i></div>
-      <span>虚拟内存映射器 · 连续的地址，散落的真实位置</span>
-    </div>
-    <div class="demo-body">
-      <div class="vm-toggle">
-        <button class="switch" id="vmTight" aria-label="切换内存吃紧"></button>
-        <span>内存吃紧（把冷页换到硬盘 / swap）</span>
+      <div class="pills" style="margin-top:18px;margin-bottom:0">
+        <button class="pill" id="racePlay">▶ 看它俩赛跑</button>
+        <button class="pill" id="raceReset">重置</button>
       </div>
-      <div class="vm-cols">
-        <div class="vm-col">
-          <h4>程序眼中的「虚拟页」（连续的 0–3）</h4>
-          <div id="vmVirtual"></div>
-        </div>
-        <div class="vm-col">
-          <h4>物理内存里的「页框」（散落各处）</h4>
-          <div class="vm-frames" id="vmPhysical"></div>
-          <p class="note" style="margin-top:10px">高亮 = 当前选中的页所在的真实位置。</p>
-        </div>
-      </div>
-      <div class="vm-detail" id="vmDetail">点左边任意一个虚拟页，看 OS 把它翻译到哪里。</div>
-      <p class="note">这套把戏一石三鸟：<strong>隔离</strong>（程序 A 碰不到 B，崩溃才不会连坐）、<strong>假装内存很大</strong>（换页）、<strong>简化程序</strong>（不用管内存条插了几根）。</p>
-    </div>
-  </div>
-
-  <blockquote>内存不够 → 卡，翻译成人话就是：OS 正忙着把页在内存和硬盘之间搬来搬去，而硬盘比内存慢几万倍。</blockquote>
-</section>
-
-<!-- ============ 03 files ============ -->
-<section id="files">
-  <div class="sec-head"><span class="sec-num">03</span><h2>「文件」和「文件夹」是操作系统编的童话</h2></div>
-
-  <p>硬盘上根本没有「文件夹」，也没有「文件」，那里只有密密麻麻的 0 和 1。<strong>「文件」是 OS 提供的一层抽象</strong>：它替你记住「这个文件名对应硬盘上的哪几块」。</p>
-
-  <ul>
-    <li><strong>删除没真删</strong>：OS 只把「这一格空了」记下来，数据还在原处 —— 这就是恢复软件能救回文件的原理。想彻底删，得把那格<strong>覆盖</strong>掉。</li>
-    <li><strong>设备也靠抽象</strong>：键盘、网卡、显卡千差万别，OS 定义统一接口，厂商写<strong>驱动</strong>来翻译。所以装新硬件常要装驱动，驱动坏了会蓝屏 —— 又接上上一期了。</li>
-    <li><strong>「一切皆文件」（Linux 哲学）</strong>：写文件、往屏幕打印、发网络数据，都能套进「往一个对象里读写」这个模子，程序不用为每种设备学一套说法。</li>
-  </ul>
-
-  <p>开机那几十秒，OS 也在接力干活，这解释了为什么<strong>重装系统后第一次开机特别慢</strong>：</p>
-  <ol>
-    <li>固件（BIOS / UEFI）通电自检，确认硬件都在；</li>
-    <li>找启动盘、加载引导程序，把内核搬进内存；</li>
-    <li>内核初始化：认出 CPU、内存、硬盘、显卡，加载驱动，挂载文件系统；</li>
-    <li>拉起第一个进程，再由它启动登录界面和后台服务。</li>
-  </ol>
-
-  <p>仓库里的十来行小脚本 <code>round_robin.py</code> 就是上一节那座「轮转剧场」的真身，核心不过一个队列加一个时间片：</p>
-  <div class="formula"><span class="cm"># week-06/round_robin.py —— 一个队列、一个时间片、跑不完排回队尾</span>
-while queue:
-    name, left = queue.pop(0)
-    run = <span class="hl">min(quantum, left)</span>       <span class="cm"># 这一片最多跑 quantum 毫秒</span>
-    left -= run
-    if left &gt; 0:
-        <span class="hl">queue.append([name, left])</span>  <span class="cm"># 没跑完，排回队尾，下次接着来</span></div>
-
-  <blockquote>你以为你在操作「文件」，其实是操作系统在背后替你操作一串编号 —— 它把冰冷的地址，讲成了你能听懂的童话。</blockquote>
-</section>
-
-<!-- ============ 04 departments ============ -->
-<section id="departments">
-  <div class="sec-head"><span class="sec-num">04</span><h2>四部门自查器：一个动作背后，OS 在忙什么</h2></div>
-
-  <p>选一个日常场景，看操作系统四个部门（CPU / 内存 / 文件 / 设备）分别是怎么被调动起来的：</p>
-
-  <div class="demo">
-    <div class="demo-top">
-      <div class="dotrow"><i></i><i></i><i></i></div>
-      <span>四部门分工自查器 ·  everyday action → OS 在忙什么</span>
-    </div>
-    <div class="demo-body">
-      <div class="pills" id="depPills"></div>
-      <div class="dx-panel" id="depPanel"></div>
-      <p class="note">任务管理器（<code>Ctrl + Shift + Esc</code>）就是 OS 给你开的「后门」，让你看见它在管什么。</p>
+      <p class="note">为方便看清，动画按等比缩放：GPU 往往一瞬间冲到终点，而 CPU 条几乎没动 —— 这正是「并行」的威力。真实速度取决于具体芯片和任务，别把上面的数字当参数。</p>
     </div>
   </div>
 
   <div class="callout warn">
-    <span class="tag">一个实用的判断</span>
-    <p>任务管理器里<strong>磁盘 100% 但 CPU 很低</strong>，多半是内存不够在换页（或搜索服务在建索引）——
-    这时候该加内存，而不是怪 CPU。同理，结束一个不认识的进程前先搜一下，它可能是 OS 自己的管家。</p>
+    <span class="tag">那 CPU 岂不是没用了？</span>
+    <p>不是。GPU 的每只手「笨」：遇到复杂的、有先后的逻辑，它反而慢，还得听 CPU 指挥。所以一台电脑是<strong>CPU 当总指挥、GPU 当计算大队</strong> —— 各干各擅长的。训练 AI 时，CPU 负责准备数据、调度，GPU 负责埋头猛算。</p>
   </div>
 
-  <blockquote>想看懂「电脑卡在哪」，先想清楚 OS 的四个部门里，哪一个正在满负荷运转。</blockquote>
+  <blockquote>并行不是「更聪明」，而是「人多力量大」—— 前提是这个活真能拆开同时干。</blockquote>
+</section>
+
+<!-- ============ 02 vram ============ -->
+<section id="vram">
+  <div class="sec-head"><span class="sec-num">02</span><h2>「显存不够」到底是什么意思</h2></div>
+
+  <p>
+    显存是显卡自己带的一块<strong>又小又快的高速内存</strong>，和电脑的内存条是两码事。
+    训练或运行 AI 时，模型的全部「参数」（就是一堆数字，可以理解成模型学到的知识）必须先装进显存，GPU 才够得着、算得快。
+  </p>
+  <p>
+    参数越多、每个参数占的字节越大，需要的显存就越多。<strong>装不下，要么直接报错，要么卡到没法用</strong> ——
+    这就是人人都在喊「显存不够」的原因。选规模、选精度、选训练还是推理，看要多少显存，哪些显卡装得下：
+  </p>
+
+  <div class="demo">
+    <div class="demo-top">
+      <div class="dotrow"><i></i><i></i><i></i></div>
+      <span>显存账本 · 这个模型，你的卡装得下吗</span>
+    </div>
+    <div class="demo-body">
+      <div class="vram-set">
+        <div class="grp">
+          <div class="gl">模型规模（参数量）</div>
+          <div class="pills" id="vramModelPills" style="margin-bottom:0"></div>
+        </div>
+        <div class="grp">
+          <div class="gl">每个参数占几字节（精度）</div>
+          <div class="pills" id="vramPrecPills" style="margin-bottom:0"></div>
+        </div>
+        <div class="grp">
+          <div class="gl">在干嘛</div>
+          <div class="pills" id="vramModePills" style="margin-bottom:0"></div>
+        </div>
+      </div>
+      <div class="vram-num">
+        <div class="vn"><div class="vl">光是权重本体</div><div class="vv" id="vramWeight">—</div></div>
+        <div class="vn"><div class="vl">实际需要（含开销）</div><div class="vv need" id="vramNeed">—</div></div>
+      </div>
+      <div class="cardlist">
+        <div class="cl">常见显卡 · 竖线 = 你的模型需要的显存</div>
+        <div id="vramCards"></div>
+      </div>
+      <p class="note">「含开销」比「权重本体」大，是因为运行时还要腾出空间放中间结果；训练比推理更吃，因为还要额外记住调整量。数值为便于理解的估算，与仓库里的 <code>vram_budget.py</code> 用同一套算法。</p>
+    </div>
+  </div>
+
+  <blockquote>「显存不够」不是玄学，是一道简单的乘法题：参数量 × 每参数字节 × 开销系数。</blockquote>
+</section>
+
+<!-- ============ 03 precision ============ -->
+<section id="precision">
+  <div class="sec-head"><span class="sec-num">03</span><h2>够用就行：FP32 / FP16 / INT8</h2></div>
+
+  <p>
+    计算机里的数字都占固定字节。<strong>FP32</strong>（32 位浮点）每个数字 4 字节，最精确；
+    <strong>FP16</strong> 占 2 字节；<strong>INT8</strong> 只占 1 字节。数字越「糙」，模型越小、算得越快。
+  </p>
+  <p>
+    AI 有个反直觉的神奇之处：把精度从 FP32 降到 FP16，甚至 INT8，<strong>识别准确率几乎不掉</strong>，
+    但显存直接减半、减到四分之一，速度还更快。因为认一只猫根本不需要精确到小数点后七位 —— 大致的灰度就够了。
+  </p>
+
+  <p>同一组「模型参数」，换成不同精度存下来，看看误差和省下的空间：</p>
+
+  <div class="demo">
+    <div class="demo-top">
+      <div class="dotrow"><i></i><i></i><i></i></div>
+      <span>精度取舍器 · 同一批数字，不同存法</span>
+    </div>
+    <div class="demo-body">
+      <div class="pills" id="precPills" style="margin-bottom:18px"></div>
+      <div class="prec-grid" id="precGrid"></div>
+      <div class="prec-foot">
+        <div class="pf"><div class="pl">每参数字节</div><div class="pv" id="precBytes">—</div></div>
+        <div class="pf"><div class="pl">这组数字总大小</div><div class="pv" id="precTotal">—</div></div>
+        <div class="pf"><div class="pl">相比 FP32 省</div><div class="pv" id="precSave">—</div></div>
+      </div>
+      <p class="note">误差一列是演示用的近似模拟（真实实现更复杂）。要点是：精度越低，单个数字越「糊」，但绝大多数时候 AI 根本不在乎这点糊 —— 这就是「量化」能大幅省显存的原因。</p>
+    </div>
+  </div>
+
+  <blockquote>AI 不需要「精确」，只需要「够对」。放弃那点用不上的精度，换来的却是翻倍的速度和减半的显存。</blockquote>
+</section>
+
+<!-- ============ 04 practice ============ -->
+<section id="practice">
+  <div class="sec-head"><span class="sec-num">04</span><h2>训练 ≠ 推理，以及卡慢了先查什么</h2></div>
+
+  <p>
+    AI 有两个完全不同的阶段，别混为一谈：<strong>训练</strong>是从零学会，把参数反复调整几百万次，最吃算力和显存，往往要几十上百张卡跑几周；
+    <strong>推理</strong>是拿学好的模型回答问题，轻得多 —— 你的手机能跑 AI，靠的就是把模型量化到很低的精度。
+  </p>
+
+  <div class="callout">
+    <span class="tag">三分钟实用自查</span>
+    <p>按 <code>Ctrl + Shift + Esc</code> 打开任务管理器 → 「性能」→ 点 GPU，看两个数：
+    <strong>GPU 利用率</strong>和<strong>专用 GPU 内存</strong>（就是显存占用）。判断「跑 AI 慢」属于哪种：</p>
+    <ul style="margin:10px 0 0">
+      <li><strong>GPU 利用率接近 100%</strong> → 算力在满负荷干，是真·算力不够，得换更强的卡；</li>
+      <li><strong>显存占用爆满 / 报「out of memory」</strong> → 装不下了，得换大显存的卡，或降精度、减小批量；</li>
+      <li><strong>GPU 利用率忽高忽低、显存没满</strong> → 多半是 GPU 在「等数据」，瓶颈在 CPU 或硬盘，换卡没用。</li>
+    </ul>
+  </div>
+
+  <p>仓库里的十来行小脚本 <code>vram_budget.py</code> 就是显存账本的真身，核心不过一次换算：</p>
+  <div class="formula"><span class="cm"># week-07/vram_budget.py —— 参数量 × 每参数字节 ÷ 1024³ × 开销</span>
+weight = <span class="hl">params_b * 1e9 * bytes_per_param / 1024**3</span>  <span class="cm"># 权重本身占多少 GB</span>
+need   = weight * <span class="hl">overhead</span>                        <span class="cm"># 推理 ×1.2，训练 ×3.5</span></div>
+
+  <blockquote>同样是「跑 AI 慢」，算力不够、显存不够、数据在拖后腿 —— 三种病，三种药。先看账，再下手。</blockquote>
 </section>
 
 <!-- ============ 05 challenge ============ -->
 <section id="challenge">
-  <div class="sec-head"><span class="sec-num">05</span><h2>本周挑战：抓住这位看不见的「大管家」</h2></div>
+  <div class="sec-head"><span class="sec-num">05</span><h2>本周挑战：给你的显卡做一次体检</h2></div>
 
   <p>
-    照旧三级任选，<strong>做完任意一级都算赢</strong>，全部用 Windows 自带工具。
-    完整步骤在 <a href="https://github.com/kinghihido/cs-weekly/blob/main/week-06/CHALLENGE.md">week-06/CHALLENGE.md</a>：
+    照旧三级任选，<strong>做完任意一级都算赢</strong>。完整步骤在
+    <a href="https://github.com/kinghihido/cs-weekly/blob/main/week-07/CHALLENGE.md">week-07/CHALLENGE.md</a>：
   </p>
 
   <div class="levels">
     <div class="level">
       <div class="lv">Lv 1 · 观察 · 15 分钟 · 零代码</div>
-      <h4>给大管家做一次人口普查</h4>
+      <h4>认识你的「计算大队」</h4>
       <ul>
-        <li>任务管理器数进程数，看 CPU / 内存 / 磁盘三项占用；</li>
-        <li>找出吃内存最多的前三个进程，记下名字；</li>
-        <li>回答：两三百个进程真在「同时」执行吗？</li>
+        <li>任务管理器 → 性能 → GPU，记下显卡型号、GPU 利用率、专用 GPU 内存（显存）总量；</li>
+        <li>开个网页版 AI 或游戏，再看这两个数怎么变；</li>
+        <li>回答：你的显卡算力够不够？显存是大是小？</li>
       </ul>
     </div>
     <div class="level l2">
       <div class="lv">Lv 2 · 动手 · 20 分钟 · 跑一个脚本</div>
-      <h4>参观「CPU 轮转剧场」</h4>
+      <h4>当一回显存会计</h4>
       <ul>
-        <li>跑 <code>python round_robin.py --quantum 1</code> 和 <code>--quantum 16</code>；</li>
-        <li>先猜后验：切换次数、首次响应怎么变？</li>
-        <li><code>--tradeoff</code> 横扫 1/2/4/8/16ms，填一张小表。</li>
+        <li>跑 <code>python vram_budget.py --params 7 --prec fp16 --mode infer</code>；</li>
+        <li>换 <code>--params 70</code>、<code>--prec fp32</code>、<code>--mode train</code> 各算一遍；</li>
+        <li>填一张小表：哪个组合你的卡装得下，哪个直接爆？</li>
       </ul>
     </div>
     <div class="level l3">
-      <div class="lv">Lv 3 · 探索 · 30 分钟 · 逼出虚拟内存</div>
-      <h4>亲眼看 OS 把内存搬到硬盘</h4>
+      <div class="lv">Lv 3 · 探索 · 30 分钟 · 查一个真模型</div>
+      <h4>它能跑在我这台机器上吗</h4>
       <ul>
-        <li>开几十个标签页，让内存逼近上限（先存好文档）；</li>
-        <li>盯磁盘占用跳高、切窗口变卡 —— 这就是换页；</li>
-        <li>终极题：加内存条能治好所有「磁盘 100%」吗？</li>
+        <li>上网查一个真实模型（如 Llama 3 8B）的参数量和常见精度；</li>
+        <li>用脚本算出显存需求，对比自己的显卡，判断能不能跑；</li>
+        <li>终极题：跑不动时，降精度和多买显存，哪个更划算？</li>
       </ul>
     </div>
   </div>
 
   <details>
-    <summary>程序卡死时，为什么切出去看网页通常没事？</summary>
-    <div class="ans"><p>因为 OS 是程序和硬件之间唯一的裁判。每个程序拿到的是被隔离的虚拟地址和时间片，卡死的程序只是在自己的时间片里打转 —— 它碰不到别的程序的内存，也抢不走别的程序的 CPU。唯一的例外是驱动/内核层出事（蓝屏），那是裁判自己倒了。</p></div>
+    <summary>为什么训练 AI 非得用显卡，CPU 不行吗？</summary>
+    <div class="ans"><p>不是不行，是太慢。训练的核心是海量「乘一下、加起来」，彼此独立，可以拆给几千只手同时算。CPU 只有几个很强但很贵的核心，擅长复杂逻辑；GPU 有几千个简单核心，正好适合这种海量重复的活。所以同样的训练任务，GPU 往往比 CPU 快几十上百倍。</p></div>
   </details>
   <details>
-    <summary>时间片设得越小，电脑就一定越快吗？</summary>
-    <div class="ans"><p>不是。时间片越小，每个程序的首次响应越快，但 CPU 花在「保存现场 / 载入现场」上的切换次数也越多，切换本身不干正事。所以 OS 取一个中间值（几毫秒到十几毫秒），既让你觉得「同时在响应」，又不让切换开销吃掉太多 CPU。</p></div>
+    <summary>显存和内存条是一回事吗？买大内存能救「显存不够」吗？</summary>
+    <div class="ans"><p>不是一回事。显存是焊在显卡上的高速专用内存，GPU 只够得着它；内存条是 CPU 用的。模型参数训练时必须放进显存。加内存条救不了「显存不够」—— 有一部分技术会把数据挪到内存甚至硬盘来缓解，但会慢很多，本质上还是得换更大显存的显卡，或者把模型量化得更小。</p></div>
   </details>
   <details>
-    <summary>删掉的文件还能恢复，那「彻底删除」到底删了什么？</summary>
-    <div class="ans"><p>普通删除只是把文件登记簿里那条记录划掉、把那一格标成「可覆盖」，数据还原封不动躺在盘上，所以能被扫出来。彻底删除（安全擦除）是往那一格反复写随机数据把它覆盖 —— 覆盖之后，原来的 0 和 1 才真正不存在了。</p></div>
+    <summary>把精度从 FP32 降到 INT8，AI 不会变「傻」吗？</summary>
+    <div class="ans"><p>大多数时候几乎不会。AI 模型里的大量参数并不需要精确到小数点后七位，用更糙的数字表示，结果往往只差一点点，人眼或实际应用察觉不到。而回报是显存减到四分之一、速度大涨。这就是「量化」被广泛使用的原因 —— 尤其在手机这类显存、算力都有限的设备上，INT8/INT4 是让 AI 跑起来的关键。</p></div>
   </details>
 
   <div class="callout">
     <span class="tag">交作业</span>
     <p>去仓库 <a href="https://github.com/kinghihido/cs-weekly/issues/new">开一个 Issue</a>，标题写
-    <code>Week06 打卡 · Lv1（或 Lv2 / Lv3）</code>，正文贴截图或数字就行，不用写作文。</p>
+    <code>Week07 打卡 · Lv1（或 Lv2 / Lv3）</code>，正文贴截图或数字就行，不用写作文。</p>
   </div>
 </section>
 
@@ -562,8 +560,8 @@ while queue:
 
 <footer class="wrap">
   <div class="foot-row">
-    <a class="next" href="week-05/index.html"><span style="color:var(--muted)">←</span><span>上期：程序为什么会崩</span></a>
-    <span>每周一个计算机小知识 · 第 06 期 · 系统软件向</span>
+    <a class="next" href="week-06/index.html"><span style="color:var(--muted)">←</span><span>上期：操作系统到底在干什么</span></a>
+    <span>每周一个计算机小知识 · 第 07 期 · 硬件向</span>
   </div>
 </footer>
 
@@ -571,232 +569,185 @@ while queue:
 (function(){
   'use strict';
 
-  /* ============ CPU 轮转剧场 ============ */
-  var TASKS = [
-    {name:'浏览器', left:9, cls:'seg-browser'},
-    {name:'音乐',   left:5, cls:'seg-music'},
-    {name:'下载',   left:12, cls:'seg-download'}
+  /* ============ 并行赛跑器 ============ */
+  // 简化模型：CPU 8 核、GPU 2048 核；每核每秒处理 RATE 道题（演示值，只为说明比例）。
+  var RACE_STEPS = [1, 10, 100, 1000, 10000];   // 单位：万道题 → 1万..1亿
+  var RACE_LABEL = ['1 万道','10 万道','100 万道','1000 万道','1 亿道'];
+  var CPU_CORES = 8, GPU_CORES = 2048, RATE = 100000;
+  var raceTimer = null;
+
+  function fmtTime(sec){
+    if(sec < 1) return sec.toFixed(3) + ' 秒';
+    if(sec < 60) return sec.toFixed(2) + ' 秒';
+    return (sec/60).toFixed(2) + ' 分';
+  }
+  function raceTimes(){
+    var n = RACE_STEPS[parseInt(document.getElementById('raceSlider').value,10)] * 10000;
+    return {n:n, cpu:n/(CPU_CORES*RATE), gpu:n/(GPU_CORES*RATE)};
+  }
+  function resetBars(){
+    if(raceTimer){ clearInterval(raceTimer); raceTimer = null; }
+    ['raceCpuBar','raceGpuBar'].forEach(function(id){ document.getElementById(id).style.width = '0%'; });
+    ['raceCpuPct','raceGpuPct'].forEach(function(id){ document.getElementById(id).textContent = ''; });
+  }
+  function renderRace(){
+    resetBars();
+    var t = raceTimes();
+    document.getElementById('raceTask').textContent = RACE_LABEL[parseInt(document.getElementById('raceSlider').value,10)];
+    document.getElementById('raceCpuTime').textContent = fmtTime(t.cpu);
+    document.getElementById('raceGpuTime').textContent = fmtTime(t.gpu);
+    document.getElementById('raceCpuOut').textContent = fmtTime(t.cpu);
+    document.getElementById('raceGpuOut').textContent = fmtTime(t.gpu);
+    document.getElementById('raceSpeed').textContent = Math.round(t.cpu/t.gpu) + ' 倍';
+  }
+  document.getElementById('raceSlider').addEventListener('input', renderRace);
+  document.getElementById('raceReset').addEventListener('click', renderRace);
+  document.getElementById('racePlay').addEventListener('click', function(){
+    resetBars();
+    var t = raceTimes();
+    var cpuBar = document.getElementById('raceCpuBar');
+    var gpuBar = document.getElementById('raceGpuBar');
+    var cpuPct = document.getElementById('raceCpuPct');
+    var gpuPct = document.getElementById('raceGpuPct');
+    // 以 CPU 用时为动画总长（约 2.4 秒），GPU 按真实比例几乎瞬间到顶
+    var totalMs = 2400;
+    var start = null;
+    raceTimer = setInterval(function(){
+      if(start === null) start = Date.now();
+      var p = Math.min(1, (Date.now()-start)/totalMs);
+      var cp = p;                          // CPU 走满整段动画
+      var gp = Math.min(1, (p*t.cpu)/t.gpu); // GPU 按真实时间比，瞬间到顶
+      cpuBar.style.width = (cp*100)+'%';
+      gpuBar.style.width = (gp*100)+'%';
+      cpuPct.textContent = cp>0.02 ? Math.round(cp*100)+'%' : '';
+      gpuPct.textContent = gp>0.02 ? Math.round(gp*100)+'%' : '';
+      if(p >= 1){ clearInterval(raceTimer); raceTimer = null; }
+    }, 30);
+  });
+  renderRace();
+
+  /* ============ 显存账本 ============ */
+  var VM_MODELS = [
+    {label:'7B',  b:7},
+    {label:'13B', b:13},
+    {label:'33B', b:33},
+    {label:'70B', b:70}
   ];
-  var schedTimer = null;
+  var VM_PREC = [
+    {label:'FP32', bytes:4},
+    {label:'FP16', bytes:2},
+    {label:'INT8', bytes:1}
+  ];
+  var VM_MODES = [
+    {label:'推理', oh:1.2},
+    {label:'训练', oh:3.5}
+  ];
+  var CARDS = [
+    {name:'6 GB', gb:6},
+    {name:'8 GB', gb:8},
+    {name:'12 GB', gb:12},
+    {name:'24 GB', gb:24},
+    {name:'80 GB', gb:80}
+  ];
+  var vm = {mi:0, pi:1, md:0};
 
-  function simulate(quantum){
-    var queue = TASKS.map(function(t){ return {name:t.name, left:t.left, cls:t.cls}; });
-    var t = 0, timeline = [], first = {}, finish = {};
-    while(queue.length){
-      var cur = queue.shift();
-      if(!(cur.name in first)) first[cur.name] = t;
-      if(cur.left <= 0){ finish[cur.name] = t; continue; }
-      var run = Math.min(quantum, cur.left);
-      timeline.push({name:cur.name, cls:cur.cls, start:t, run:run});
-      t += run;
-      cur.left -= run;
-      if(cur.left > 0){ queue.push(cur); }
-      else { finish[cur.name] = t; }
-    }
-    var sw = 0;
-    for(var i=1;i<timeline.length;i++){ if(timeline[i].name!==timeline[i-1].name) sw++; }
-    var fsum = 0;
-    for(var k in first){ fsum += first[k]; }
-    var avgFirst = fsum / Object.keys(first).length;
-    return {timeline:timeline, switches:sw, avgFirst:avgFirst, total:t};
+  function vram(params_b, bytes, oh){
+    var weight = params_b * 1e9 * bytes / Math.pow(1024,3);
+    return {weight:weight, need:weight*oh};
   }
-
-  function renderSched(){
-    var q = parseInt(document.getElementById('schedSlider').value, 10);
-    document.getElementById('schedQuantum').textContent = q + ' ms';
-    var r = simulate(q);
-    var total = r.total;
-    var chart = document.getElementById('schedChart');
-    chart.innerHTML = '';
-    r.timeline.forEach(function(seg){
-      var d = document.createElement('div');
-      d.className = 'gseg ' + seg.cls;
-      d.style.width = (seg.run / total * 100) + '%';
-      d.title = seg.name + ' ' + seg.start + '–' + (seg.start + seg.run) + 'ms';
-      var lab = document.createElement('span');
-      lab.textContent = ({'浏览器':'浏','音乐':'音','下载':'下'})[seg.name] || seg.name.charAt(0);
-      d.appendChild(lab);
-      if(seg.run >= 3){
-        var dur = document.createElement('span');
-        dur.className = 'dur';
-        dur.textContent = seg.run + 'ms';
-        d.appendChild(dur);
-      }
-      chart.appendChild(d);
-    });
-    document.getElementById('schedSwitches').textContent = r.switches;
-    document.getElementById('schedResp').textContent = r.avgFirst.toFixed(1);
-    document.getElementById('schedTotal').textContent = r.total;
-    stopPlay();
-  }
-
-  function stopPlay(){
-    if(schedTimer){ clearInterval(schedTimer); schedTimer = null; }
-    var segs = document.querySelectorAll('#schedChart .gseg');
-    for(var i=0;i<segs.length;i++){ segs[i].classList.remove('playing'); }
-  }
-
-  document.getElementById('schedSlider').addEventListener('input', renderSched);
-  document.getElementById('schedReset').addEventListener('click', function(){
-    stopPlay();
-    document.getElementById('schedSlider').value = 3;
-    renderSched();
-  });
-  document.getElementById('schedPlay').addEventListener('click', function(){
-    stopPlay();
-    var segs = document.querySelectorAll('#schedChart .gseg');
-    var i = 0;
-    schedTimer = setInterval(function(){
-      if(i > 0){ segs[i-1].classList.remove('playing'); }
-      if(i >= segs.length){ stopPlay(); return; }
-      segs[i].classList.add('playing');
-      i++;
-    }, 380);
-  });
-  renderSched();
-
-  /* ============ 虚拟内存映射器 ============ */
-  var VMAP = {
-    A:['3','0','6','2'],   // A 的第 0..3 虚拟页 → 物理页框号
-    B:['5','1','7','4']
-  };
-  var SWAPPED = ['A2','B1'];  // 内存吃紧时被换到硬盘的页
-  var vmTight = false;
-  var vmSel = null;
-
-  function isDisk(prog, idx){ return vmTight && SWAPPED.indexOf(prog + idx) >= 0; }
-  function frameOf(prog, idx){ return VMAP[prog][idx]; }
-
-  function renderVM(){
-    var host = document.getElementById('vmVirtual');
-    host.innerHTML = '';
-    ['A','B'].forEach(function(prog){
-      var grp = document.createElement('div');
-      grp.className = 'vm-group';
-      var gl = document.createElement('div');
-      gl.className = 'gl';
-      gl.textContent = '程序 ' + prog;
-      grp.appendChild(gl);
-      var boxes = document.createElement('div');
-      boxes.className = 'vm-boxes';
-      for(var i=0;i<4;i++){
-        (function(idx){
-          var key = prog + idx;
-          var b = document.createElement('div');
-          b.className = 'vm-box' + (vmSel===key?' sel':'') + (isDisk(prog,idx)?' disk':'');
-          b.textContent = prog + idx;
-          b.title = '虚拟页 ' + key;
-          b.addEventListener('click', function(){
-            vmSel = key;
-            renderVM();
-          });
-          boxes.appendChild(b);
-        })(i);
-      }
-      grp.appendChild(boxes);
-      host.appendChild(grp);
-    });
-
-    var phys = document.getElementById('vmPhysical');
-    phys.innerHTML = '';
-    for(var f=0;f<8;f++){
-      var owner = null, oi = -1;
-      ['A','B'].forEach(function(prog){
-        for(var i=0;i<4;i++){
-          if(frameOf(prog,i)===String(f) && !isDisk(prog,i)){ owner = prog; oi = i; }
-        }
+  function buildPills(hostId, items, key){
+    var host = document.getElementById(hostId);
+    items.forEach(function(it, i){
+      var b = document.createElement('button');
+      b.className = 'pill' + (vm[key]===i?' active':'');
+      b.textContent = it.label;
+      b.addEventListener('click', function(){
+        vm[key] = i;
+        host.querySelectorAll('.pill').forEach(function(p){ p.classList.remove('active'); });
+        b.classList.add('active');
+        renderVram();
       });
-      var fr = document.createElement('div');
-      fr.className = 'vm-frame' + (owner?' used':'');
-      if(vmSel && owner && (vmSel===owner+oi)){ fr.className += ' hi'; }
-      var fi = document.createElement('span');
-      fi.className = 'fi';
-      fi.textContent = '框 ' + f;
-      fr.appendChild(fi);
-      fr.appendChild(document.createTextNode(owner ? (owner+oi) : '空'));
-      phys.appendChild(fr);
-    }
-
-    var detail = document.getElementById('vmDetail');
-    if(!vmSel){
-      detail.innerHTML = '点左边任意一个虚拟页，看 OS 把它翻译到哪里。';
-      return;
-    }
-    var prog = vmSel.charAt(0), idx = parseInt(vmSel.charAt(1),10);
-    if(isDisk(prog,idx)){
-      detail.innerHTML = '<b>程序 ' + prog + ' 的第 ' + idx + ' 页</b> → <span class="warn">已被换到硬盘（swap）</span>。<br>' +
-        '物理内存吃紧，OS 把这页搬去硬盘腾地方。现在要访问它，得先搬回内存 —— 慢约几万倍，这就是「内存不够→卡」的真面目。';
-    } else {
-      detail.innerHTML = '<b>程序 ' + prog + ' 的第 ' + idx + ' 页</b> → 物理内存 <b>第 ' + frameOf(prog,idx) + ' 号页框</b>（已高亮）。<br>' +
-        '程序以为自己拿到的是连续的「' + idx + '」，真实位置却散落在内存的某个角落 —— 这个翻译由 OS 和 CPU 里的 MMU 一起完成，程序毫无感知。';
-    }
-  }
-
-  document.getElementById('vmTight').addEventListener('click', function(){
-    vmTight = !vmTight;
-    this.classList.toggle('on', vmTight);
-    renderVM();
-  });
-  renderVM();
-
-  /* ============ 四部门自查器 ============ */
-  var DEPS = {
-    open: {name:'双击打开一个软件', rows:[
-      ['CPU','给这个程序分配时间片，让它开始轮流用 CPU。'],
-      ['内存','划一片虚拟地址给它，建立到物理内存的映射表。'],
-      ['文件','找到可执行文件，把它从硬盘读进内存。'],
-      ['设备','按需接上键鼠、网卡等接口，程序不用自己管。']
-    ], verdict:'一次双击，四个部门同时启动 —— 你看到的「打开」，是 OS 一整套调度。'},
-    usb: {name:'插上一只 U 盘', rows:[
-      ['CPU','处理插入事件，唤醒对应服务。'],
-      ['内存','给驱动和缓存分配空间。'],
-      ['文件','挂载文件系统，让盘符出现在「此电脑」。'],
-      ['设备','调用驱动识别硬件 —— 没驱动就只认得「有个东西插进来了」。']
-    ], verdict:'设备管理部是主角：硬件再新，也得有驱动翻译，OS 才听得懂它说话。'},
-    full: {name:'开太多程序，卡成幻灯片', rows:[
-      ['CPU','时间片被切得越来越碎，切换开销上升。'],
-      ['内存','物理内存吃紧 → 开始把冷页换到硬盘。'],
-      ['文件','页面文件（swap）读写猛增，磁盘占用飙到 100%。'],
-      ['设备','硬盘灯狂闪 —— 慢在搬运，不是 CPU 不行。']
-    ], verdict:'这时候该加内存，而不是怪 CPU —— 磁盘 100% + CPU 很低，是换页的典型指纹。'},
-    crash: {name:'某个程序崩溃了', rows:[
-      ['CPU','收回它占的时间片，不再调度它。'],
-      ['内存','回收它的虚拟地址空间，写崩溃转储。'],
-      ['文件','释放它打开的文件句柄。'],
-      ['设备','通知看护进程弹窗，其余设备毫发无伤。']
-    ], verdict:'这正是上期的收尸流程 —— 因为程序被 OS 隔离着，一个死了，其他照样跑。'},
-    multi: {name:'游戏卡住，音乐还在放', rows:[
-      ['CPU','游戏在自己的时间片里打转，音乐照样轮到自己的片。'],
-      ['内存','两者地址被隔离，游戏翻不出音乐的墙。'],
-      ['文件','各自读写各自的文件，互不干扰。'],
-      ['设备','音频走驱动持续输出，不受游戏卡住影响。']
-    ], verdict:'「卡住却不连坐」是虚拟内存隔离 + 时间片调度联手的直接结果 —— OS 这个裁判当得值。'}
-  };
-  var depKey = 'open';
-
-  function renderDep(){
-    var d = DEPS[depKey];
-    var html = '<p class="dx-t">' + d.name + '</p>';
-    d.rows.forEach(function(r){
-      html += '<div class="dx-line now"><b>' + r[0] + '</b><span>' + r[1] + '</span></div>';
+      host.appendChild(b);
     });
-    html += '<div class="dx-line"><b>结论</b><span>' + d.verdict + '</span></div>';
-    document.getElementById('depPanel').innerHTML = html;
   }
-  var depWrap = document.getElementById('depPills');
-  Object.keys(DEPS).forEach(function(k){
+  function renderVram(){
+    var m = VM_MODELS[vm.mi], p = VM_PREC[vm.pi], md = VM_MODES[vm.md];
+    var r = vram(m.b, p.bytes, md.oh);
+    document.getElementById('vramWeight').textContent = r.weight.toFixed(1) + ' GB';
+    document.getElementById('vramNeed').textContent = r.need.toFixed(1) + ' GB';
+    var host = document.getElementById('vramCards');
+    host.innerHTML = '';
+    var maxGb = 80;
+    CARDS.forEach(function(c){
+      var fit = c.gb >= r.need;
+      var fill = Math.min(100, r.need / maxGb * 100);
+      var needle = Math.min(100, r.need / maxGb * 100);
+      var row = document.createElement('div');
+      row.className = 'crow';
+      row.innerHTML =
+        '<div class="cname">'+c.name+'</div>' +
+        '<div class="cbar"><i class="'+(fit?'fit':'over')+'" style="width:'+fill+'%"></i>' +
+          '<span class="needle" style="left:'+needle+'%"></span></div>' +
+        '<div class="cverdict '+(fit?'fit':'over')+'">'+(fit?'装得下':'不够')+'</div>';
+      host.appendChild(row);
+    });
+  }
+  buildPills('vramModelPills', VM_MODELS, 'mi');
+  buildPills('vramPrecPills', VM_PREC, 'pi');
+  buildPills('vramModePills', VM_MODES, 'md');
+  renderVram();
+
+  /* ============ 精度取舍器 ============ */
+  var PREC_IP = [
+    {label:'FP32', bytes:4},
+    {label:'FP16', bytes:2},
+    {label:'INT8', bytes:1}
+  ];
+  var WEIGHTS = [0.1234567, -1.9876543, 3.1415926, 0.00031415, -0.7777777];
+  var prec = 0;
+
+  // 演示用的近似量化：FP32 用真正的 fround，FP16 保留约 3 位有效数字，INT8 缩放量化到 ±127
+  function quantize(x, idx){
+    if(idx === 0) return Math.fround(x);
+    if(idx === 1) return parseFloat(x.toPrecision(3));
+    var q = Math.max(-1, Math.min(1, x/3.2));       // 假定缩放因子 3.2
+    return Math.round(q*127)/127*3.2;
+  }
+  function renderPrec(){
+    var host = document.getElementById('precGrid');
+    host.innerHTML = '';
+    WEIGHTS.forEach(function(w){
+      var v = quantize(w, prec);
+      var err = Math.abs(v - w);
+      var big = err > 0.01;
+      var cell = document.createElement('div');
+      cell.className = 'prec-cell';
+      cell.innerHTML =
+        '<div class="orig">原值 '+w+'</div>' +
+        '<div class="stored">'+v.toFixed(4)+'</div>' +
+        '<div class="err '+(big?'big':'')+'">'+(big?'误差明显 ⚠':'误差极小 ✓')+' · '+err.toFixed(5)+'</div>';
+      host.appendChild(cell);
+    });
+    var bytes = PREC_IP[prec].bytes;
+    document.getElementById('precBytes').innerHTML = bytes + ' <small>字节</small>';
+    document.getElementById('precTotal').innerHTML = (WEIGHTS.length*bytes) + ' <small>字节</small>';
+    var save = Math.round((1 - bytes/4)*100);
+    document.getElementById('precSave').innerHTML = save + '%';
+  }
+  var precHost = document.getElementById('precPills');
+  PREC_IP.forEach(function(p, i){
     var b = document.createElement('button');
-    b.className = 'pill' + (k===depKey?' active':'');
-    b.textContent = DEPS[k].name;
+    b.className = 'pill' + (prec===i?' active':'');
+    b.textContent = p.label;
     b.addEventListener('click', function(){
-      depKey = k;
-      depWrap.querySelectorAll('.pill').forEach(function(p){ p.classList.remove('active'); });
+      prec = i;
+      precHost.querySelectorAll('.pill').forEach(function(x){ x.classList.remove('active'); });
       b.classList.add('active');
-      renderDep();
+      renderPrec();
     });
-    depWrap.appendChild(b);
+    precHost.appendChild(b);
   });
-  renderDep();
+  renderPrec();
 })();
 </script>
 <style>
