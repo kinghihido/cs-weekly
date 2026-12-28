@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>第 07 期 · 显卡与 AI 训练 —— 画图的手，怎么算起了 AI</title>
-<meta name="description" content="每周一个计算机小知识 · 第 07 期（爱好者版）：显卡与 AI 训练 —— 为什么训练 AI 非得用显卡：并行、显存、精度、训练与推理。含并行赛跑器、显存账本与精度取舍器。" />
+<title>第 08 期 · Wi-Fi 为什么会慢 —— 信号满格，凭什么还是卡</title>
+<meta name="description" content="每周一个计算机小知识 · 第 08 期（爱好者版）：Wi-Fi 为什么会慢 —— 频段与信道、信号衰减与穿墙、共享排队与自查清单。含频段车道实验室、穿墙衰减模拟器、对讲机排队与慢网自查器。" />
 <meta property="og:title" content="计算机小知识 · 每周一条" />
-<meta property="og:description" content="给爱好者的计算机常识课：每期讲清一个天天在用但说不明白的东西。第 07 期：显卡与 AI 训练。" />
+<meta property="og:description" content="给爱好者的计算机常识课：每期讲清一个天天在用但说不明白的东西。第 08 期：Wi-Fi 为什么会慢。" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://kinghihido.github.io/cs-weekly/" />
 <style>
@@ -154,66 +154,61 @@
   }
   .pill:hover{border-color:var(--ink)}
   .pill.active{background:var(--ink);color:#fff;border-color:var(--ink)}
-  .pill:disabled{opacity:.45;cursor:default}
   .note{font-size:14px;color:var(--muted);margin:12px 0 0}
 
-  /* ---- 并行赛跑器 ---- */
-  .race-ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:18px}
-  .race-ctl label{font-size:14px;color:var(--ink-2)}
-  .race-ctl input[type=range]{flex:1 1 200px;accent-color:var(--accent)}
-  .taskbadge{
+  .ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:12px 0 16px}
+  .ctl label{font-size:14px;color:var(--ink-2);display:flex;align-items:center;gap:8px}
+  .ctl input[type=range]{flex:1 1 180px;accent-color:var(--accent)}
+  .badge{
     font-family:var(--mono);font-size:13px;background:var(--accent);color:#fff;
     border-radius:6px;padding:3px 10px;white-space:nowrap;
   }
-  .lane{display:grid;grid-template-columns:96px 1fr 78px;gap:12px;align-items:center;margin:14px 0}
-  .lane-name{font-size:14px;font-weight:600}
-  .lane-name small{display:block;font-size:11px;color:var(--muted);font-weight:400;font-family:var(--mono)}
-  .lane-track{height:30px;border-radius:8px;background:#f0eee8;border:1px solid var(--line);overflow:hidden;position:relative}
-  .lane-fill{height:100%;width:0;border-radius:7px;transition:width .05s linear;display:flex;align-items:center;justify-content:flex-end;padding-right:8px}
-  .lane-fill.cpu{background:linear-gradient(90deg,#3d424d,#14161b)}
-  .lane-fill.gpu{background:linear-gradient(90deg,#5b7cff,#2b4ee6)}
-  .lane-fill span{font-family:var(--mono);font-size:11px;color:#fff;font-weight:700}
-  .lane-time{font-family:var(--mono);font-size:14px;text-align:right;color:var(--ink)}
-  .race-out{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
-  .race-out .ro{border:1px solid var(--line);border-radius:10px;background:#fbfaf7;padding:12px 14px}
-  .race-out .rl{font-size:11.5px;letter-spacing:.05em;color:var(--muted)}
-  .race-out .rv{font-family:var(--mono);font-size:21px;font-weight:700;color:var(--ink);line-height:1.4}
-  .race-out .rv.hl{color:var(--accent)}
+  .stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .stat3 .s{border:1px solid var(--line);border-radius:10px;background:#fbfaf7;padding:12px 14px}
+  .stat3 .sl{font-size:11.5px;letter-spacing:.05em;color:var(--muted)}
+  .stat3 .sv{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--ink);line-height:1.4}
+  .stat3 .sv.hl{color:var(--accent)}
+  .stat3 .sv.bad{color:var(--danger)}
+  .stat3 .sv.ok{color:var(--ok)}
 
-  /* ---- 显存账本 ---- */
-  .vram-set{display:flex;flex-wrap:wrap;gap:18px 26px;margin-bottom:20px}
-  .vram-set .grp{min-width:180px}
-  .vram-set .gl{font-size:12px;letter-spacing:.06em;color:var(--muted);margin-bottom:8px;font-family:var(--mono)}
-  .vram-num{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}
-  .vram-num .vn{border:1px solid var(--line);border-radius:10px;background:#fbfaf7;padding:12px 14px}
-  .vram-num .vl{font-size:11.5px;color:var(--muted)}
-  .vram-num .vv{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--ink)}
-  .vram-num .vv.need{color:var(--danger)}
-  .cardlist{margin-top:18px}
-  .cardlist .cl{font-size:12px;letter-spacing:.06em;color:var(--muted);margin-bottom:10px;font-family:var(--mono)}
-  .crow{display:grid;grid-template-columns:88px 1fr 84px;gap:12px;align-items:center;margin:9px 0;font-size:13.5px}
-  .crow .cname{font-weight:600}
-  .crow .cbar{height:20px;border-radius:6px;background:#f0eee8;border:1px solid var(--line);overflow:hidden;position:relative}
-  .crow .cbar i{display:block;height:100%;border-radius:5px;transition:width .25s}
-  .crow .cbar i.fit{background:var(--ok)}
-  .crow .cbar i.over{background:var(--danger)}
-  .crow .cverdict{font-family:var(--mono);font-size:12px;text-align:right}
-  .crow .cverdict.fit{color:var(--ok)}
-  .crow .cverdict.over{color:var(--danger)}
-  .crow .cbar .needle{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);left:0;transition:left .25s}
+  /* ---- 车道网格 ---- */
+  .lane-grid{display:grid;grid-template-columns:repeat(13,1fr);gap:5px;margin:14px 0 6px}
+  .lane-cell{
+    height:34px;border-radius:6px;border:1px solid var(--line);background:#f0eee8;
+    display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;color:var(--muted);
+  }
+  .lane-cell.dense{background:#fdeaea;border-color:#f2c4c4;color:#8a1f1f}
+  .lane-cell.clean{background:var(--ok-soft);border-color:#bfe0d9;color:var(--ok);font-weight:700}
+  .lane-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+  .lane-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 
-  /* ---- 精度取舍器 ---- */
-  .prec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:6px}
-  .prec-cell{border:1px solid var(--line);border-radius:10px;background:#fbfaf7;padding:12px 14px}
-  .prec-cell .orig{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:6px}
-  .prec-cell .stored{font-family:var(--mono);font-size:19px;font-weight:700;color:var(--ink)}
-  .prec-cell .err{font-family:var(--mono);font-size:11.5px;margin-top:4px;color:var(--muted)}
-  .prec-cell .err.big{color:var(--danger);font-weight:600}
-  .prec-foot{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
-  .prec-foot .pf{border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px 14px;text-align:center}
-  .prec-foot .pl{font-size:11.5px;color:var(--muted)}
-  .prec-foot .pv{font-family:var(--mono);font-size:19px;font-weight:700;margin-top:2px}
-  .prec-foot .pv small{font-size:12px;color:var(--muted);font-weight:400}
+  /* ---- 穿墙模拟 ---- */
+  .wall-svg{width:100%;height:auto;display:block;margin:10px 0 4px}
+  .sig-bars{display:inline-flex;align-items:flex-end;gap:3px;height:22px;vertical-align:-4px;margin-left:6px}
+  .sig-bars i{width:5px;background:var(--line-2);border-radius:2px 2px 0 0;display:block}
+  .sig-bars i:nth-child(1){height:6px}
+  .sig-bars i:nth-child(2){height:10px}
+  .sig-bars i:nth-child(3){height:15px}
+  .sig-bars i:nth-child(4){height:20px}
+  .sig-bars i.on{background:var(--accent)}
+  .sig-bars i.on.weak{background:var(--danger)}
+
+  /* ---- 排队时间轴 ---- */
+  .slot-bar{display:flex;height:32px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:14px 0 8px}
+  .slot-bar i{display:block;height:100%;border-right:1px solid rgba(255,255,255,.55);font-family:var(--mono);font-size:11px;color:#fff;display:flex;align-items:center;justify-content:center;min-width:12px}
+  .slot-bar i.me{background:var(--accent)}
+  .slot-bar i.other{background:#9aa4b8}
+  .slot-bar i.legacy{background:#d99a3a}
+  .chk{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--ink-2);cursor:pointer}
+  .chk input{width:16px;height:16px;accent-color:var(--accent)}
+
+  /* ---- 自查器 ---- */
+  .diag-box{background:#fbfaf7;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-top:14px}
+  .diag-box h4{margin:0 0 10px;font-size:17px;font-family:var(--serif)}
+  .diag-line{display:grid;grid-template-columns:82px 1fr;gap:10px;padding:7px 0;border-top:1px dashed var(--line);font-size:14.5px}
+  .diag-line:first-of-type{border-top:0}
+  .diag-line b{font-size:12px;color:var(--muted);font-family:var(--mono);letter-spacing:.06em}
+  .diag-line.avoid b,.diag-line.avoid span{color:var(--danger)}
 
   /* ---- 挑战 ---- */
   .levels{display:grid;gap:14px;margin:24px 0}
@@ -255,12 +250,9 @@
     h2{font-size:23px}
     .navlinks{display:none}
     .demo-body{padding:14px}
-    .race-out{grid-template-columns:1fr}
-    .lane{grid-template-columns:74px 1fr 62px;gap:8px}
-    .vram-num{grid-template-columns:1fr 1fr}
-    .prec-grid{grid-template-columns:1fr}
-    .prec-foot{grid-template-columns:1fr}
-    .crow{grid-template-columns:70px 1fr 70px;gap:8px}
+    .stat3{grid-template-columns:1fr}
+    .lane-grid{grid-template-columns:repeat(7,1fr)}
+    .diag-line{grid-template-columns:1fr;gap:2px}
   }
 </style>
 </head>
@@ -271,288 +263,332 @@
   <div class="topbar-inner">
     <div class="brand"><span class="brand-dot"></span>每周一个计算机小知识</div>
     <nav class="navlinks">
-      <a href="#identity">身份</a>
-      <a href="#parallel">并行</a>
-      <a href="#vram">显存</a>
-      <a href="#precision">精度</a>
-      <a href="#practice">训练与推理</a>
+      <a href="#layers">先分段</a>
+      <a href="#bands">频段</a>
+      <a href="#walls">穿墙</a>
+      <a href="#queue">排队</a>
+      <a href="#practice">自查</a>
       <a href="#challenge">挑战</a>
     </nav>
   </div>
 </div>
 
 <header class="hero wrap">
-  <div class="kicker"><span class="num">07</span> Week 07 · Why AI Runs on Graphics Cards</div>
-  <h1>显卡与 AI 训练 —— <em>画图的手，怎么算起了 AI</em></h1>
+  <div class="kicker"><span class="num">08</span> Week 08 · Why Wi-Fi Feels Slow</div>
+  <h1>Wi-Fi 为什么会慢 —— <em>信号满格，凭什么还是卡</em></h1>
   <p class="lede">
-    你听说「训练 AI 要买显卡」，可显卡明明是用来打游戏、画画面的。
-    为什么一块「画图的卡」，突然成了 AI 的心脏？这期拆开显卡，看它凭什么比 CPU 更适合训练 AI ——
-    顺便搞懂那个让无数人抓狂的问题：<strong>「显存不够」到底是怎么回事。</strong>
+    办了 500M 宽带，手机测速却只有几十兆；路由器就放隔壁，视频还是转圈。
+    Wi-Fi 不是「一根看不见的网线」，它更像一间挤满人的屋子里的一副<strong>对讲机</strong>。
+    这期把它拆成四件事：频段、信号、排队、上游瓶颈 —— 看完就能自己判断锅在哪一段。
   </p>
   <div class="meta">
     <span>📖 阅读 <b>约 20 分钟</b></span>
     <span>🧩 本周挑战 <b>3 个任务</b></span>
     <span>💻 代码量 <b>0 行也能做</b></span>
-    <span>🎮 工具 <b>任务管理器</b></span>
+    <span>📶 工具 <b>任务管理器 / 手机设置</b></span>
   </div>
 </header>
 
 <main class="wrap">
 
-<!-- ============ 00 identity ============ -->
-<section id="identity">
-  <div class="sec-head"><span class="sec-num">00</span><h2>先认清显卡：它本来是画图的</h2></div>
+<!-- ============ 00 layers ============ -->
+<section id="layers">
+  <div class="sec-head"><span class="sec-num">00</span><h2>先分清两段路：宽带 ≠ Wi-Fi</h2></div>
 
   <p>
-    显卡（GPU）全称「图形处理器」。它出生时的唯一工作，就是把游戏和画面<strong>画出来</strong>。
-    一块屏幕有两三百万个像素，每一帧都要算出每个像素是什么颜色 —— 这是几百万道<strong>互不相关、但算法一样</strong>的小题。
+    很多人一卡就骂「Wi-Fi 慢」，但其实从你家到网站服务器，至少经过<strong>两段完全不同的路</strong>：
+    第一段是运营商拉进来的宽带（光猫 ↔ 路由器 ↔ 互联网），第二段才是路由器到你手机的无线电（Wi-Fi）。
   </p>
   <p>
-    干这种活，不需要多聪明的脑子，需要的是<strong>很多只手一起算</strong>。于是显卡被造成了一个「人海战术」专家。
-    多年后人们发现：AI 训练要做的，恰好也是海量重复的同类运算 —— 两个需求一拍即合。
+    打个比方：宽带是<strong>城际高速公路</strong>，Wi-Fi 是<strong>小区里从路口到你家楼下的一小段窄路</strong>。
+    高速再宽，小区门口堵车，你照样到不了；反过来小区路再顺畅，高速本身堵了也没用。
+    手机连着 Wi-Fi 点测速，测的是<strong>两段路一起</strong>的合计速度，所以光看一个数字根本不知道该修哪头。
   </p>
 
   <div class="tbl-scroll">
   <table>
-    <thead><tr><th></th><th>CPU（中央处理器）</th><th>GPU（显卡 / 图形处理器）</th></tr></thead>
+    <thead><tr><th></th><th>宽带（有线 / 外网）</th><th>Wi-Fi（无线 / 最后几米）</th></tr></thead>
     <tbody>
-      <tr><td><strong>核心数</strong></td><td>几个到十几个，每个都很强</td><td>几千个，每个都比较简单</td></tr>
-      <tr><td><strong>擅长</strong></td><td>复杂的、有先后的逻辑判断</td><td>海量重复的同类计算</td></tr>
-      <tr><td><strong>类比</strong></td><td>几位博学的教授</td><td>几千个只会加减乘除的小学生</td></tr>
-      <tr><td><strong>分工</strong></td><td>什么活都能接，负责指挥调度</td><td>只会一种活，但快到离谱</td></tr>
+      <tr><td><strong>介质</strong></td><td>光纤、网线，物理连着</td><td>无线电波，谁都能「听见」</td></tr>
+      <tr><td><strong>谁在用</strong></td><td>基本是你家独享</td><td>自家设备 + 邻居 + 蓝牙/微波炉一起挤</td></tr>
+      <tr><td><strong>速度由什么定</strong></td><td>套餐带宽、服务器、网口</td><td>频段、距离、墙、设备数、老设备</td></tr>
+      <tr><td><strong>标称准不准</strong></td><td>接近标称（有线很稳）</td><td>常常只有标称的三到五成，甚至更低</td></tr>
     </tbody>
   </table>
   </div>
 
-  <div class="callout">
-    <span class="tag">本期的唯一核心句</span>
-    <p><strong>AI 训练的本质是海量、重复、简单的乘加运算</strong> —— 这恰好是显卡「人海战术」的老本行。CPU 不是不行，是让它干这个太浪费。</p>
-  </div>
-
-  <blockquote>让教授去抄一亿遍乘法表，不如叫三千个小学生来 —— 这就是显卡赢下 AI 的全部秘密。</blockquote>
-</section>
-
-<!-- ============ 01 parallel ============ -->
-<section id="parallel">
-  <div class="sec-head"><span class="sec-num">01</span><h2>几千只手一起算：什么是「并行」</h2></div>
-
+  <h3>顺便把单位看明白：500M 不是 500 MB/s</h3>
   <p>
-    <strong>并行</strong>就是「同一时刻干很多件同类小事」。CPU 像几位教授，一件一件啃复杂问题；
-    GPU 像几千个小学生，把一大堆简单题分下去，同时开算。AI 训练里的核心运算叫<strong>矩阵乘法</strong>，
-    拆开看就是海量的「乘一下、加起来」，没有复杂的先后依赖 —— 正好可以拆给几千只手。
+    运营商说的「500M」是 <strong>500 Mbps</strong>（兆<em>比特</em>/秒），而下载软件显示的是 <strong>MB/s</strong>（兆<em>字节</em>/秒）。
+    1 字节 = 8 比特，所以 500 Mbps 满打满算约 <code>500 ÷ 8 = 62.5 MB/s</code> —— 还要扣掉协议开销，实测 55–58 MB/s 就很不错了。
+    看到「500M 宽带只下 60MB/s」别急着报修，那其实是对的。
   </p>
 
-  <p>拖动任务量，看同一批「乘法题」交给 CPU 和 GPU 分别要多久（<strong>数字为演示用的简化模型</strong>，只为说明比例）：</p>
+  <div class="callout">
+    <span class="tag">本期的唯一核心句</span>
+    <p><strong>Wi-Fi 慢，第一步不是调路由器，而是先分清「外网慢」还是「最后几米慢」</strong>：用一根网线直连路由器测一次，再无线测一次，两个数字一比，锅在哪段立刻见分晓。</p>
+  </div>
+</section>
+
+<!-- ============ 01 bands ============ -->
+<section id="bands">
+  <div class="sec-head"><span class="sec-num">01</span><h2>频段与信道：看不见的高速公路</h2></div>
+
+  <p>
+    Wi-Fi 靠无线电波传数据。路由器和手机必须约好「用哪一段频率说话」，这段频率叫<strong>频段</strong>。
+    现在常见三个：<strong>2.4GHz</strong>、<strong>5GHz</strong>、<strong>6GHz</strong>（后两个要设备支持）。
+    它们不是「快慢档位」，而是三条性格完全不同的路：
+  </p>
+
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>频段</th><th>性格</th><th>不重叠车道</th><th>典型上限</th><th>适合</th></tr></thead>
+    <tbody>
+      <tr><td><strong>2.4GHz</strong></td><td>跑得慢但「力气大」，穿墙好、覆盖远；微波炉、蓝牙也挤在这</td><td>只有 3 条（1 / 6 / 11）</td><td>约 300 Mbps</td><td>隔两三堵墙、远处房间、老设备</td></tr>
+      <tr><td><strong>5GHz</strong></td><td>车道多、干净、速度高；但穿墙掉得快</td><td>20 多条</td><td>约 1.2 Gbps</td><td>近距离、同房间、看高清/打游戏</td></tr>
+      <tr><td><strong>6GHz</strong></td><td>更宽更清爽（Wi-Fi 6E / 7）；穿透最弱，需新设备</td><td>50 条以上</td><td>2 Gbps 以上</td><td>路由器旁边、设备都较新</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>
+    频段里再切成一条条<strong>信道（channel）</strong>，就像高速公路的车道。
+    关键在于：两条相邻信道会「串音」，所以 2.4GHz 虽然有 13 个信道，真正互不干扰的只有 <strong>1、6、11</strong> 这三条 ——
+    整栋楼几十户人家的路由器，全挤在这三条车道上。到了晚高峰，你不是「信号差」，是<strong>车道堵了</strong>。
+    而 Wi-Fi 的规矩是「先听再讲，有人讲就等」（学名 CSMA/CA），于是所有设备轮流说，谁也别想跑满。
+  </p>
 
   <div class="demo">
-    <div class="demo-top">
-      <div class="dotrow"><i></i><i></i><i></i></div>
-      <span>并行赛跑器 · 同一批题，谁先算完</span>
-    </div>
+    <div class="demo-top"><span>DEMO 01 · 频段与车道实验室</span><span class="dotrow"><i></i><i></i><i></i></span></div>
     <div class="demo-body">
-      <div class="race-ctl">
-        <label for="raceSlider">乘法题数量</label>
-        <input type="range" id="raceSlider" min="1" max="5" step="1" value="3" />
-        <span class="taskbadge" id="raceTask">100 万道</span>
+      <div class="pills" id="bandPills"></div>
+      <div class="ctl">
+        <label>附近邻居网络数 <input type="range" id="congRange" min="1" max="20" value="8" /></label>
+        <span class="badge" id="congVal">8 个</span>
       </div>
-      <div class="lane">
-        <div class="lane-name">CPU<small>8 位教授</small></div>
-        <div class="lane-track"><div class="lane-fill cpu" id="raceCpuBar"><span id="raceCpuPct"></span></div></div>
-        <div class="lane-time" id="raceCpuTime">—</div>
+      <div class="lane-grid" id="laneGrid"></div>
+      <div class="lane-legend">
+        <span><i style="background:#fdeaea;border:1px solid #f2c4c4"></i>拥挤车道</span>
+        <span><i style="background:#e8f4f1;border:1px solid #bfe0d9"></i>互不重叠的干净车道</span>
+        <span><i style="background:#f0eee8;border:1px solid #d6d2c6"></i>空闲</span>
       </div>
-      <div class="lane">
-        <div class="lane-name">GPU<small>2048 只手</small></div>
-        <div class="lane-track"><div class="lane-fill gpu" id="raceGpuBar"><span id="raceGpuPct"></span></div></div>
-        <div class="lane-time" id="raceGpuTime">—</div>
+      <div class="stat3">
+        <div class="s"><div class="sl">可用不重叠车道</div><div class="sv" id="laneStat">3 条</div></div>
+        <div class="s"><div class="sl">拥堵程度</div><div class="sv" id="congBadge">严重</div></div>
+        <div class="s"><div class="sl">估算实际速率</div><div class="sv hl" id="rateNow">—</div></div>
       </div>
-      <div class="race-out">
-        <div class="ro"><div class="rl">CPU 用时</div><div class="rv" id="raceCpuOut">—</div></div>
-        <div class="ro"><div class="rl">GPU 用时</div><div class="rv" id="raceGpuOut">—</div></div>
-        <div class="ro"><div class="rl">GPU 快了</div><div class="rv hl" id="raceSpeed">—</div></div>
+      <p class="note" id="congNote"></p>
+    </div>
+  </div>
+
+  <details>
+    <summary>为什么 2.4GHz 信号满格，却比 5GHz 慢那么多？</summary>
+    <div class="ans"><p>「格数」只表示信号强不强，不表示车道宽不宽、堵不堵。2.4GHz 穿墙后信号往往更强，但只有 3 条互不重叠车道、邻居全挤着，且老设备上限低；5GHz 虽然信号格少一点，车道多几十条、干扰少，实际吞吐反而高得多。近距离优先选 5GHz，隔墙远了再回 2.4GHz。</p></div>
+  </details>
+  <details>
+    <summary>路由器包装写「3000M」，我手机为什么只连到 866M？</summary>
+    <div class="ans"><p>3000M 通常是 2.4G + 5G 两个频段、多条天线速率加起来的营销数字，单台设备一次只能用一个频段、受自身天线数限制（比如 2×2 MIMO 的手机在 5GHz 下常见上限就是 866Mbps）。再加协议开销，实际下载大概只有协商速率的一半。所以「3000M 路由」不等于「手机能跑 3000M」。</p></div>
+  </details>
+</section>
+
+<!-- ============ 02 walls ============ -->
+<section id="walls">
+  <div class="sec-head"><span class="sec-num">02</span><h2>信号与穿墙：从「满格」到「慢慢爬」</h2></div>
+
+  <p>
+    无线电波离开路由器后会散开，距离越远越弱；撞上墙、地板、金属、鱼缸、承重墙，还要再被吃掉一大截。
+    工程师用 <strong>dBm</strong> 表示信号强度，它是个<strong>负数，越接近 0 越强</strong>：
+    <code>-40 dBm</code> 是贴着路由器，<code>-65 dBm</code> 还算好用，<code>-80 dBm</code> 就已经很勉强了。
+  </p>
+  <p>
+    手机上的「三格四格」其实只是把 dBm 粗粗分了几档，<strong>-52 和 -68 可能都显示满格</strong>，
+    但两者能跑的速率可以差两三倍。因为 Wi-Fi 有个很聪明的机制叫<strong>速率自适应</strong>：
+    信号一差，它不会立刻断线，而是自动换成「更慢但更不容易出错」的编码档位（MCS）。
+    于是你就看到了最迷惑人的现象 —— <strong>信号满格，网却慢得像蜗牛</strong>。
+  </p>
+
+  <div class="tbl-scroll">
+  <table>
+    <thead><tr><th>信号强度（dBm）</th><th>体感</th><th>路由器怎么做</th></tr></thead>
+    <tbody>
+      <tr><td class="num">-30 ~ -50</td><td>极好，贴着路由器</td><td>最高档调制，跑满协商速率</td></tr>
+      <tr><td class="num">-50 ~ -60</td><td>好，同房间</td><td>高速档，偶尔纠错</td></tr>
+      <tr><td class="num">-60 ~ -70</td><td>中等，隔一堵墙</td><td>中速档，速率开始明显下滑</td></tr>
+      <tr><td class="num">-70 ~ -80</td><td>偏弱，隔两三堵墙</td><td>低速档，延迟升高、容易卡</td></tr>
+      <tr><td class="num">-80 以下</td><td>临界</td><td>勉强连着，时不时重传甚至掉线</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="demo">
+    <div class="demo-top"><span>DEMO 02 · 穿墙衰减模拟器</span><span class="dotrow"><i></i><i></i><i></i></span></div>
+    <div class="demo-body">
+      <div class="pills" id="wallBandPills"></div>
+      <div class="ctl">
+        <label>距离 <input type="range" id="distRange" min="1" max="15" value="4" /></label>
+        <span class="badge" id="distVal">4 米</span>
       </div>
-      <div class="pills" style="margin-top:18px;margin-bottom:0">
-        <button class="pill" id="racePlay">▶ 看它俩赛跑</button>
-        <button class="pill" id="raceReset">重置</button>
+      <div class="ctl">
+        <label>隔墙数 <input type="range" id="wallRange" min="0" max="4" value="1" /></label>
+        <span class="badge" id="wallVal">1 面</span>
       </div>
-      <p class="note">为方便看清，动画按等比缩放：GPU 往往一瞬间冲到终点，而 CPU 条几乎没动 —— 这正是「并行」的威力。真实速度取决于具体芯片和任务，别把上面的数字当参数。</p>
+      <div id="wallSvg"></div>
+      <div class="stat3">
+        <div class="s"><div class="sl">估算信号 <span class="sig-bars" id="sigBars"><i></i><i></i><i></i><i></i></span></div><div class="sv" id="rssiNum">—</div></div>
+        <div class="s"><div class="sl">自动降到的档位</div><div class="sv" id="tierNum">—</div></div>
+        <div class="s"><div class="sl">估算实际速率</div><div class="sv hl" id="thrNum">—</div></div>
+      </div>
+      <p class="note" id="wallVerdict"></p>
     </div>
   </div>
 
   <div class="callout warn">
-    <span class="tag">那 CPU 岂不是没用了？</span>
-    <p>不是。GPU 的每只手「笨」：遇到复杂的、有先后的逻辑，它反而慢，还得听 CPU 指挥。所以一台电脑是<strong>CPU 当总指挥、GPU 当计算大队</strong> —— 各干各擅长的。训练 AI 时，CPU 负责准备数据、调度，GPU 负责埋头猛算。</p>
+    <span class="tag">这模型的边界</span>
+    <p>上面的演示用「距离 + 每面墙固定衰减」的简化算法，只为让你建立直觉。真实家里还有反射、多径、承重墙钢筋、邻频干扰，所以数字别当实测值 —— 但它解释得了「为什么换个房间就掉一半速」。</p>
   </div>
 
-  <blockquote>并行不是「更聪明」，而是「人多力量大」—— 前提是这个活真能拆开同时干。</blockquote>
+  <details>
+    <summary>5GHz 穿墙差，那是不是 2.4GHz 永远更好？</summary>
+    <div class="ans"><p>不是。2.4GHz 波长更长、绕射和穿透好，但车道少、干扰多、上限低；5GHz 频率高、穿透损耗大，可在近距离车道多、干扰少、快得多。经验法则：<strong>离路由器 3 米内、同房间 → 5GHz；隔两堵墙以上、十几米外 → 2.4GHz</strong>。中间地带两个都测一下最靠谱。</p></div>
+  </details>
 </section>
 
-<!-- ============ 02 vram ============ -->
-<section id="vram">
-  <div class="sec-head"><span class="sec-num">02</span><h2>「显存不够」到底是什么意思</h2></div>
+<!-- ============ 03 queue ============ -->
+<section id="queue">
+  <div class="sec-head"><span class="sec-num">03</span><h2>共享与排队：Wi-Fi 是对讲机，不是网线</h2></div>
 
   <p>
-    显存是显卡自己带的一块<strong>又小又快的高速内存</strong>，和电脑的内存条是两码事。
-    训练或运行 AI 时，模型的全部「参数」（就是一堆数字，可以理解成模型学到的知识）必须先装进显存，GPU 才够得着、算得快。
+    网线是双向同时跑的双车道；Wi-Fi 是<strong>半双工</strong>：同一个信道上，一个瞬间只能有一台设备发数据，
+    其他设备必须等着，像一群人轮流按对讲机说话。所以「家里有几台设备在连」直接影响你刷视频的快慢，
+    哪怕它们只是在后台同步照片、更新系统、上传监控。
   </p>
   <p>
-    参数越多、每个参数占的字节越大，需要的显存就越多。<strong>装不下，要么直接报错，要么卡到没法用</strong> ——
-    这就是人人都在喊「显存不够」的原因。选规模、选精度、选训练还是推理，看要多少显存，哪些显卡装得下：
+    更隐蔽的是<strong>「占空时间」不公平</strong>：一台离路由器很远的老设备只能慢慢讲，讲一句话要占用很久的对讲机，
+    为了让它也能用，路由器会给它留足够时间 —— 结果全场都被它拖慢。这就是很多人「换了个新手机，家里网却莫名变快」的原因之一：
+    旧设备退场了，或终于把老 2.4G 设备踢到了别的频段。
+  </p>
+  <p>
+    还有两个常被忽略的瓶颈：<strong>上传被占满</strong>（网盘备份、直播推流）会让网页请求的确认包回不去，表现成「下载也变卡」；
+    以及<strong>路由器自己过不去</strong> —— 老路由只有百兆 WAN/LAN 口、网线只接了四芯、光猫和路由之间协商到 100M，
+    那你的 Wi-Fi 再快，也卡在有线口上。
   </p>
 
   <div class="demo">
-    <div class="demo-top">
-      <div class="dotrow"><i></i><i></i><i></i></div>
-      <span>显存账本 · 这个模型，你的卡装得下吗</span>
-    </div>
+    <div class="demo-top"><span>DEMO 03 · 对讲机排队时间轴</span><span class="dotrow"><i></i><i></i><i></i></span></div>
     <div class="demo-body">
-      <div class="vram-set">
-        <div class="grp">
-          <div class="gl">模型规模（参数量）</div>
-          <div class="pills" id="vramModelPills" style="margin-bottom:0"></div>
-        </div>
-        <div class="grp">
-          <div class="gl">每个参数占几字节（精度）</div>
-          <div class="pills" id="vramPrecPills" style="margin-bottom:0"></div>
-        </div>
-        <div class="grp">
-          <div class="gl">在干嘛</div>
-          <div class="pills" id="vramModePills" style="margin-bottom:0"></div>
-        </div>
+      <div class="ctl">
+        <label>同时在线设备 <input type="range" id="devRange" min="1" max="12" value="6" /></label>
+        <span class="badge" id="devVal">6 台</span>
       </div>
-      <div class="vram-num">
-        <div class="vn"><div class="vl">光是权重本体</div><div class="vv" id="vramWeight">—</div></div>
-        <div class="vn"><div class="vl">实际需要（含开销）</div><div class="vv need" id="vramNeed">—</div></div>
+      <div class="ctl">
+        <label class="chk"><input type="checkbox" id="legacyToggle" /> 其中有一台老旧 / 很远的慢设备</label>
       </div>
-      <div class="cardlist">
-        <div class="cl">常见显卡 · 竖线 = 你的模型需要的显存</div>
-        <div id="vramCards"></div>
+      <div class="slot-bar" id="queueSlots"></div>
+      <div class="stat3">
+        <div class="s"><div class="sl">你分到的说话时间</div><div class="sv hl" id="queueShare">—</div></div>
+        <div class="s"><div class="sl">慢设备额外占用</div><div class="sv bad" id="queueTotal">—</div></div>
+        <div class="s"><div class="sl">相对独享时速率</div><div class="sv" id="queuePct">—</div></div>
       </div>
-      <p class="note">「含开销」比「权重本体」大，是因为运行时还要腾出空间放中间结果；训练比推理更吃，因为还要额外记住调整量。数值为便于理解的估算，与仓库里的 <code>vram_budget.py</code> 用同一套算法。</p>
+      <p class="note" id="queueNote"></p>
     </div>
   </div>
 
-  <blockquote>「显存不够」不是玄学，是一道简单的乘法题：参数量 × 每参数字节 × 开销系数。</blockquote>
-</section>
-
-<!-- ============ 03 precision ============ -->
-<section id="precision">
-  <div class="sec-head"><span class="sec-num">03</span><h2>够用就行：FP32 / FP16 / INT8</h2></div>
-
-  <p>
-    计算机里的数字都占固定字节。<strong>FP32</strong>（32 位浮点）每个数字 4 字节，最精确；
-    <strong>FP16</strong> 占 2 字节；<strong>INT8</strong> 只占 1 字节。数字越「糙」，模型越小、算得越快。
-  </p>
-  <p>
-    AI 有个反直觉的神奇之处：把精度从 FP32 降到 FP16，甚至 INT8，<strong>识别准确率几乎不掉</strong>，
-    但显存直接减半、减到四分之一，速度还更快。因为认一只猫根本不需要精确到小数点后七位 —— 大致的灰度就够了。
-  </p>
-
-  <p>同一组「模型参数」，换成不同精度存下来，看看误差和省下的空间：</p>
-
-  <div class="demo">
-    <div class="demo-top">
-      <div class="dotrow"><i></i><i></i><i></i></div>
-      <span>精度取舍器 · 同一批数字，不同存法</span>
-    </div>
-    <div class="demo-body">
-      <div class="pills" id="precPills" style="margin-bottom:18px"></div>
-      <div class="prec-grid" id="precGrid"></div>
-      <div class="prec-foot">
-        <div class="pf"><div class="pl">每参数字节</div><div class="pv" id="precBytes">—</div></div>
-        <div class="pf"><div class="pl">这组数字总大小</div><div class="pv" id="precTotal">—</div></div>
-        <div class="pf"><div class="pl">相比 FP32 省</div><div class="pv" id="precSave">—</div></div>
-      </div>
-      <p class="note">误差一列是演示用的近似模拟（真实实现更复杂）。要点是：精度越低，单个数字越「糊」，但绝大多数时候 AI 根本不在乎这点糊 —— 这就是「量化」能大幅省显存的原因。</p>
-    </div>
+  <div class="callout">
+    <span class="tag">一条好用的判断</span>
+    <p><strong>「夜里变慢」多半是车道挤（邻居上网高峰）；「家里设备一多就慢」多半是对讲机排队；「只有我打游戏卡、别人刷视频没事」多半是延迟和上传被占。</strong>三种慢，修法完全不同。</p>
   </div>
-
-  <blockquote>AI 不需要「精确」，只需要「够对」。放弃那点用不上的精度，换来的却是翻倍的速度和减半的显存。</blockquote>
 </section>
 
 <!-- ============ 04 practice ============ -->
 <section id="practice">
-  <div class="sec-head"><span class="sec-num">04</span><h2>训练 ≠ 推理，以及卡慢了先查什么</h2></div>
+  <div class="sec-head"><span class="sec-num">04</span><h2>三分钟自查：按顺序做这四步</h2></div>
 
-  <p>
-    AI 有两个完全不同的阶段，别混为一谈：<strong>训练</strong>是从零学会，把参数反复调整几百万次，最吃算力和显存，往往要几十上百张卡跑几周；
-    <strong>推理</strong>是拿学好的模型回答问题，轻得多 —— 你的手机能跑 AI，靠的就是把模型量化到很低的精度。
-  </p>
+  <ol>
+    <li><strong>有线对照，分段定责</strong>：电脑用网线直连路由器 LAN 口测一次速，再连 Wi-Fi 在同位置测一次。差距大 → 问题在 Wi-Fi；两者都慢 → 问题在外网、光猫、网口或测速服务器。</li>
+    <li><strong>看频段和真实信号</strong>：Windows 按 <code>Win + R</code> 输入 <code>cmd</code>，跑 <code>netsh wlan show interfaces</code>，看「频段」「信号」「接收速率（Receive rate）」；手机在 Wi-Fi 详情里能看到频段和信号强度。</li>
+    <li><strong>挪位置 + 换频段</strong>：拿着手机靠近路由器再测一遍；能选 5GHz 就选 5GHz，隔墙多了再切回 2.4GHz。如果路由器有「双频合一」，先试试拆成两个独立名称，方便自己选。</li>
+    <li><strong>给对讲机减负</strong>：暂停网盘备份、系统更新、投屏；把不用的老设备断开或改为访客网络。最后才轮到重启 —— 先关光猫和路由器，先开光猫等灯稳定，再开路由器。</li>
+  </ol>
 
-  <div class="callout">
-    <span class="tag">三分钟实用自查</span>
-    <p>按 <code>Ctrl + Shift + Esc</code> 打开任务管理器 → 「性能」→ 点 GPU，看两个数：
-    <strong>GPU 利用率</strong>和<strong>专用 GPU 内存</strong>（就是显存占用）。判断「跑 AI 慢」属于哪种：</p>
-    <ul style="margin:10px 0 0">
-      <li><strong>GPU 利用率接近 100%</strong> → 算力在满负荷干，是真·算力不够，得换更强的卡；</li>
-      <li><strong>显存占用爆满 / 报「out of memory」</strong> → 装不下了，得换大显存的卡，或降精度、减小批量；</li>
-      <li><strong>GPU 利用率忽高忽低、显存没满</strong> → 多半是 GPU 在「等数据」，瓶颈在 CPU 或硬盘，换卡没用。</li>
-    </ul>
+  <div class="demo">
+    <div class="demo-top"><span>DEMO 04 · 慢网症状自查器</span><span class="dotrow"><i></i><i></i><i></i></span></div>
+    <div class="demo-body">
+      <div class="pills" id="sympPills"></div>
+      <div class="diag-box">
+        <h4 id="diagTitle">—</h4>
+        <div class="diag-line"><b>大概原因</b><span id="diagCause">—</span></div>
+        <div class="diag-line"><b>先查这个</b><span id="diagFirst">—</span></div>
+        <div class="diag-line avoid"><b>别急着做</b><span id="diagAvoid">—</span></div>
+      </div>
+    </div>
   </div>
 
-  <p>仓库里的十来行小脚本 <code>vram_budget.py</code> 就是显存账本的真身，核心不过一次换算：</p>
-  <div class="formula"><span class="cm"># week-07/vram_budget.py —— 参数量 × 每参数字节 ÷ 1024³ × 开销</span>
-weight = <span class="hl">params_b * 1e9 * bytes_per_param / 1024**3</span>  <span class="cm"># 权重本身占多少 GB</span>
-need   = weight * <span class="hl">overhead</span>                        <span class="cm"># 推理 ×1.2，训练 ×3.5</span></div>
-
-  <blockquote>同样是「跑 AI 慢」，算力不够、显存不够、数据在拖后腿 —— 三种病，三种药。先看账，再下手。</blockquote>
+  <div class="callout warn">
+    <span class="tag">两个常见误区</span>
+    <p>① <strong>「天线越多越快」不一定</strong>：天线数量和摆放角度影响的是覆盖与 MIMO，路由器塞进弱电箱、贴着金属柜放，几根天线都白搭。② <strong>「重启治百病」只治一部分</strong>：它能清掉路由器的内存堆积和运营商侧卡住的会话，但治不了 2.4GHz 车道堵、承重墙挡信号、百兆网口限速这些物理原因。</p>
+  </div>
 </section>
 
 <!-- ============ 05 challenge ============ -->
 <section id="challenge">
-  <div class="sec-head"><span class="sec-num">05</span><h2>本周挑战：给你的显卡做一次体检</h2></div>
+  <div class="sec-head"><span class="sec-num">05</span><h2>本周挑战：给家里的 Wi-Fi 做一次体检</h2></div>
 
   <p>
-    照旧三级任选，<strong>做完任意一级都算赢</strong>。完整步骤在
-    <a href="https://github.com/kinghihido/cs-weekly/blob/main/week-07/CHALLENGE.md">week-07/CHALLENGE.md</a>：
+    本期不考算法、不考编程。三级任选，<strong>做完任意一级都算赢</strong>。
+    目标是把「我家网好慢」升级成一句内行话：
   </p>
+  <blockquote>「手机在卧室连的是 2.4GHz，-74 dBm、隔两堵墙，协商速率只剩 72Mbps —— 不是宽带不行，是信号穿墙后被降到低速档了。」</blockquote>
 
   <div class="levels">
     <div class="level">
       <div class="lv">Lv 1 · 观察 · 15 分钟 · 零代码</div>
-      <h4>认识你的「计算大队」</h4>
+      <h4>查清自己的「频段 + 信号 + 协商速率」</h4>
       <ul>
-        <li>任务管理器 → 性能 → GPU，记下显卡型号、GPU 利用率、专用 GPU 内存（显存）总量；</li>
-        <li>开个网页版 AI 或游戏，再看这两个数怎么变；</li>
-        <li>回答：你的显卡算力够不够？显存是大是小？</li>
+        <li>Windows：<code>netsh wlan show interfaces</code>，记下 <strong>频段、信号、接收速率</strong>（Linux 可用 <code>iw dev</code>，macOS 按住 Option 点 Wi-Fi 图标看详情）。</li>
+        <li>在<strong>路由器旁</strong>记一次，走到<strong>最常卡的那个房间</strong>再记一次，两个位置对比。</li>
+        <li>回答三句话：两个位置分别连的哪个频段？信号差了多少 dBm？速率掉了几倍？结合第 02 节，掉速主要是距离还是墙？</li>
       </ul>
     </div>
     <div class="level l2">
       <div class="lv">Lv 2 · 动手 · 20 分钟 · 跑一个脚本</div>
-      <h4>当一回显存会计</h4>
+      <h4>用 wifi_budget.py 算自家的「信号账」</h4>
       <ul>
-        <li>跑 <code>python vram_budget.py --params 7 --prec fp16 --mode infer</code>；</li>
-        <li>换 <code>--params 70</code>、<code>--prec fp32</code>、<code>--mode train</code> 各算一遍；</li>
-        <li>填一张小表：哪个组合你的卡装得下，哪个直接爆？</li>
+        <li>仓库里有个零依赖小脚本，把第 02 节的简化模型做成命令行工具：
+          <code>cd week-08 &amp;&amp; python wifi_budget.py</code>。</li>
+        <li>先<strong>猜</strong>：把路由器到常卡房间的距离和隔墙数填进去，你觉得速率会掉到多少？</li>
+        <li>再跑 <code>python wifi_budget.py --band 5 --distance 8 --walls 2</code> 对答案，换 <code>--band 2.4</code> 再算一遍，和 Lv1 实测的协商速率比一比。</li>
+        <li>验收标准：能说清「为什么同一个位置，换频段之后一个快一个稳」。</li>
       </ul>
     </div>
     <div class="level l3">
-      <div class="lv">Lv 3 · 探索 · 30 分钟 · 查一个真模型</div>
-      <h4>它能跑在我这台机器上吗</h4>
+      <div class="lv">Lv 3 · 探索 · 30 分钟 · 做一次 A/B 对照</div>
+      <h4>用三组对照实验，给自家的慢定位</h4>
       <ul>
-        <li>上网查一个真实模型（如 Llama 3 8B）的参数量和常见精度；</li>
-        <li>用脚本算出显存需求，对比自己的显卡，判断能不能跑；</li>
-        <li>终极题：跑不动时，降精度和多买显存，哪个更划算？</li>
+        <li><strong>A：频段对照</strong> —— 同一位置分别连 2.4G 和 5G，各测一次速，填两个数字。</li>
+        <li><strong>B：分段对照</strong> —— 同一台电脑，网线直连路由器 vs 无线连，各测一次，判断锅在宽带还是 Wi-Fi。</li>
+        <li><strong>C：排队对照</strong> —— 关掉家里所有能关的联网设备（手机、电视、摄像头、音箱），再测一次，看有没有变快。</li>
+        <li>终极题：根据三组数字，写出一条<strong>不用花钱</strong>的改善建议（改位置 / 改频段 / 改信道 / 关掉某台设备），并说明它对应的是哪一段路。</li>
       </ul>
     </div>
   </div>
 
   <details>
-    <summary>为什么训练 AI 非得用显卡，CPU 不行吗？</summary>
-    <div class="ans"><p>不是不行，是太慢。训练的核心是海量「乘一下、加起来」，彼此独立，可以拆给几千只手同时算。CPU 只有几个很强但很贵的核心，擅长复杂逻辑；GPU 有几千个简单核心，正好适合这种海量重复的活。所以同样的训练任务，GPU 往往比 CPU 快几十上百倍。</p></div>
+    <summary>为什么路由器放弱电箱里信号特别差？</summary>
+    <div class="ans"><p>弱电箱通常是金属盒，金属对无线电几乎是「屏蔽罩」，再加上箱体小、天线挤在一起、常靠墙角。再贵的路由器塞进去也会衰减严重。能挪就挪到房子居中、离地一米左右、周围空旷的位置；挪不了就考虑把 AP / Mesh 节点放到客厅。</p></div>
   </details>
   <details>
-    <summary>显存和内存条是一回事吗？买大内存能救「显存不够」吗？</summary>
-    <div class="ans"><p>不是一回事。显存是焊在显卡上的高速专用内存，GPU 只够得着它；内存条是 CPU 用的。模型参数训练时必须放进显存。加内存条救不了「显存不够」—— 有一部分技术会把数据挪到内存甚至硬盘来缓解，但会慢很多，本质上还是得换更大显存的显卡，或者把模型量化得更小。</p></div>
+    <summary>「双频合一」到底该开还是该关？</summary>
+    <div class="ans"><p>它让 2.4G 和 5G 共用一个 Wi-Fi 名字，由路由器替你选频段，省心；但路由器判断的依据通常是信号强度，容易把隔了一堵墙、信号还满格的手机留在慢而挤的 2.4G 上。想自己掌控的话，关掉合一、拆成「Home_5G / Home_2.4G」两个名字，近距离手动连 5G，反而更稳。没有对错，看你想省心还是想控速。</p></div>
   </details>
   <details>
-    <summary>把精度从 FP32 降到 INT8，AI 不会变「傻」吗？</summary>
-    <div class="ans"><p>大多数时候几乎不会。AI 模型里的大量参数并不需要精确到小数点后七位，用更糙的数字表示，结果往往只差一点点，人眼或实际应用察觉不到。而回报是显存减到四分之一、速度大涨。这就是「量化」被广泛使用的原因 —— 尤其在手机这类显存、算力都有限的设备上，INT8/INT4 是让 AI 跑起来的关键。</p></div>
+    <summary>换一个更贵的路由器，一定能变快吗？</summary>
+    <div class="ans"><p>不一定。先看你卡在哪一段：如果宽带本身只有 100M、或者网线/网口是百兆、或者承重墙挡得死死的，换再贵的路由也突破不了这些瓶颈。按「有线对照 → 频段 → 位置 → 设备数」的顺序查完，再决定要不要花钱，通常能看到钱该花在哪（可能只是一个 Mesh 节点或一根六类网线）。</p></div>
   </details>
 
   <div class="callout">
     <span class="tag">交作业</span>
     <p>去仓库 <a href="https://github.com/kinghihido/cs-weekly/issues/new">开一个 Issue</a>，标题写
-    <code>Week07 打卡 · Lv1（或 Lv2 / Lv3）</code>，正文贴截图或数字就行，不用写作文。</p>
+    <code>Week08 打卡 · Lv1（或 Lv2 / Lv3）</code>，正文贴你的数字或对照表就行，不用写作文。</p>
   </div>
 </section>
 
@@ -560,8 +596,8 @@ need   = weight * <span class="hl">overhead</span>                        <span 
 
 <footer class="wrap">
   <div class="foot-row">
-    <a class="next" href="week-06/index.html"><span style="color:var(--muted)">←</span><span>上期：操作系统到底在干什么</span></a>
-    <span>每周一个计算机小知识 · 第 07 期 · 硬件向</span>
+    <a class="next" href="week-07/index.html"><span style="color:var(--muted)">←</span><span>上期：显卡与 AI 训练</span></a>
+    <span>每周一个计算机小知识 · 第 08 期 · 硬件向</span>
   </div>
 </footer>
 
@@ -569,185 +605,198 @@ need   = weight * <span class="hl">overhead</span>                        <span 
 (function(){
   'use strict';
 
-  /* ============ 并行赛跑器 ============ */
-  // 简化模型：CPU 8 核、GPU 2048 核；每核每秒处理 RATE 道题（演示值，只为说明比例）。
-  var RACE_STEPS = [1, 10, 100, 1000, 10000];   // 单位：万道题 → 1万..1亿
-  var RACE_LABEL = ['1 万道','10 万道','100 万道','1000 万道','1 亿道'];
-  var CPU_CORES = 8, GPU_CORES = 2048, RATE = 100000;
-  var raceTimer = null;
-
-  function fmtTime(sec){
-    if(sec < 1) return sec.toFixed(3) + ' 秒';
-    if(sec < 60) return sec.toFixed(2) + ' 秒';
-    return (sec/60).toFixed(2) + ' 分';
-  }
-  function raceTimes(){
-    var n = RACE_STEPS[parseInt(document.getElementById('raceSlider').value,10)] * 10000;
-    return {n:n, cpu:n/(CPU_CORES*RATE), gpu:n/(GPU_CORES*RATE)};
-  }
-  function resetBars(){
-    if(raceTimer){ clearInterval(raceTimer); raceTimer = null; }
-    ['raceCpuBar','raceGpuBar'].forEach(function(id){ document.getElementById(id).style.width = '0%'; });
-    ['raceCpuPct','raceGpuPct'].forEach(function(id){ document.getElementById(id).textContent = ''; });
-  }
-  function renderRace(){
-    resetBars();
-    var t = raceTimes();
-    document.getElementById('raceTask').textContent = RACE_LABEL[parseInt(document.getElementById('raceSlider').value,10)];
-    document.getElementById('raceCpuTime').textContent = fmtTime(t.cpu);
-    document.getElementById('raceGpuTime').textContent = fmtTime(t.gpu);
-    document.getElementById('raceCpuOut').textContent = fmtTime(t.cpu);
-    document.getElementById('raceGpuOut').textContent = fmtTime(t.gpu);
-    document.getElementById('raceSpeed').textContent = Math.round(t.cpu/t.gpu) + ' 倍';
-  }
-  document.getElementById('raceSlider').addEventListener('input', renderRace);
-  document.getElementById('raceReset').addEventListener('click', renderRace);
-  document.getElementById('racePlay').addEventListener('click', function(){
-    resetBars();
-    var t = raceTimes();
-    var cpuBar = document.getElementById('raceCpuBar');
-    var gpuBar = document.getElementById('raceGpuBar');
-    var cpuPct = document.getElementById('raceCpuPct');
-    var gpuPct = document.getElementById('raceGpuPct');
-    // 以 CPU 用时为动画总长（约 2.4 秒），GPU 按真实比例几乎瞬间到顶
-    var totalMs = 2400;
-    var start = null;
-    raceTimer = setInterval(function(){
-      if(start === null) start = Date.now();
-      var p = Math.min(1, (Date.now()-start)/totalMs);
-      var cp = p;                          // CPU 走满整段动画
-      var gp = Math.min(1, (p*t.cpu)/t.gpu); // GPU 按真实时间比，瞬间到顶
-      cpuBar.style.width = (cp*100)+'%';
-      gpuBar.style.width = (gp*100)+'%';
-      cpuPct.textContent = cp>0.02 ? Math.round(cp*100)+'%' : '';
-      gpuPct.textContent = gp>0.02 ? Math.round(gp*100)+'%' : '';
-      if(p >= 1){ clearInterval(raceTimer); raceTimer = null; }
-    }, 30);
-  });
-  renderRace();
-
-  /* ============ 显存账本 ============ */
-  var VM_MODELS = [
-    {label:'7B',  b:7},
-    {label:'13B', b:13},
-    {label:'33B', b:33},
-    {label:'70B', b:70}
+  /* ============ 共用简化模型（与 week-08/wifi_budget.py 对齐） ============ */
+  var BANDS = [
+    {key:'2.4', label:'2.4 GHz', maxRate:300,  lanes:3,  cells:13, free:34, perM:2.2, wall:8,  desc:'穿墙好、车道少，适合远处'},
+    {key:'5',   label:'5 GHz',   maxRate:1200, lanes:23, cells:23, free:34, perM:3.6, wall:14, desc:'车道多、速度快，适合近距离'},
+    {key:'6',   label:'6 GHz',   maxRate:2400, lanes:59, cells:30, free:34, perM:4.2, wall:16, desc:'最干净、穿透最弱，需新设备'}
   ];
-  var VM_PREC = [
-    {label:'FP32', bytes:4},
-    {label:'FP16', bytes:2},
-    {label:'INT8', bytes:1}
+  var TIERS = [
+    {min:-50, frac:1.00, cap:99999, name:'最高档', bars:4},
+    {min:-60, frac:0.80, cap:99999, name:'高速档', bars:4},
+    {min:-67, frac:0.55, cap:99999, name:'中速档', bars:3},
+    {min:-75, frac:0.30, cap:99999, name:'降速档', bars:2},
+    {min:-85, frac:0.12, cap:99999, name:'低速档', bars:1},
+    {min:-999,frac:0.04, cap:12,    name:'临界档', bars:1}
   ];
-  var VM_MODES = [
-    {label:'推理', oh:1.2},
-    {label:'训练', oh:3.5}
-  ];
-  var CARDS = [
-    {name:'6 GB', gb:6},
-    {name:'8 GB', gb:8},
-    {name:'12 GB', gb:12},
-    {name:'24 GB', gb:24},
-    {name:'80 GB', gb:80}
-  ];
-  var vm = {mi:0, pi:1, md:0};
-
-  function vram(params_b, bytes, oh){
-    var weight = params_b * 1e9 * bytes / Math.pow(1024,3);
-    return {weight:weight, need:weight*oh};
+  function rssiOf(b, dist, walls){
+    var v = -(b.free + b.perM*(dist-1) + b.wall*walls);
+    return Math.max(-95, Math.min(-30, Math.round(v)));
   }
-  function buildPills(hostId, items, key){
-    var host = document.getElementById(hostId);
-    items.forEach(function(it, i){
+  function tierOf(rssi){
+    for(var i=0;i<TIERS.length;i++){ if(rssi >= TIERS[i].min) return TIERS[i]; }
+    return TIERS[TIERS.length-1];
+  }
+  function fmtRate(mbps){
+    return mb(mbps) + ' Mbps';
+  }
+  function mb(v){
+    return v >= 1000 ? (v/1000).toFixed(2) + ' G' : Math.round(v) + ' M';
+  }
+  function makePills(host, items, active, onPick){
+    host.innerHTML = '';
+    items.forEach(function(it, idx){
       var b = document.createElement('button');
-      b.className = 'pill' + (vm[key]===i?' active':'');
-      b.textContent = it.label;
+      b.className = 'pill' + (idx===active ? ' active' : '');
+      b.textContent = it.label || it;
       b.addEventListener('click', function(){
-        vm[key] = i;
-        host.querySelectorAll('.pill').forEach(function(p){ p.classList.remove('active'); });
+        host.querySelectorAll('.pill').forEach(function(x){ x.classList.remove('active'); });
         b.classList.add('active');
-        renderVram();
+        onPick(idx);
       });
       host.appendChild(b);
     });
   }
-  function renderVram(){
-    var m = VM_MODELS[vm.mi], p = VM_PREC[vm.pi], md = VM_MODES[vm.md];
-    var r = vram(m.b, p.bytes, md.oh);
-    document.getElementById('vramWeight').textContent = r.weight.toFixed(1) + ' GB';
-    document.getElementById('vramNeed').textContent = r.need.toFixed(1) + ' GB';
-    var host = document.getElementById('vramCards');
-    host.innerHTML = '';
-    var maxGb = 80;
-    CARDS.forEach(function(c){
-      var fit = c.gb >= r.need;
-      var fill = Math.min(100, r.need / maxGb * 100);
-      var needle = Math.min(100, r.need / maxGb * 100);
-      var row = document.createElement('div');
-      row.className = 'crow';
-      row.innerHTML =
-        '<div class="cname">'+c.name+'</div>' +
-        '<div class="cbar"><i class="'+(fit?'fit':'over')+'" style="width:'+fill+'%"></i>' +
-          '<span class="needle" style="left:'+needle+'%"></span></div>' +
-        '<div class="cverdict '+(fit?'fit':'over')+'">'+(fit?'装得下':'不够')+'</div>';
-      host.appendChild(row);
-    });
-  }
-  buildPills('vramModelPills', VM_MODELS, 'mi');
-  buildPills('vramPrecPills', VM_PREC, 'pi');
-  buildPills('vramModePills', VM_MODES, 'md');
-  renderVram();
 
-  /* ============ 精度取舍器 ============ */
-  var PREC_IP = [
-    {label:'FP32', bytes:4},
-    {label:'FP16', bytes:2},
-    {label:'INT8', bytes:1}
-  ];
-  var WEIGHTS = [0.1234567, -1.9876543, 3.1415926, 0.00031415, -0.7777777];
-  var prec = 0;
-
-  // 演示用的近似量化：FP32 用真正的 fround，FP16 保留约 3 位有效数字，INT8 缩放量化到 ±127
-  function quantize(x, idx){
-    if(idx === 0) return Math.fround(x);
-    if(idx === 1) return parseFloat(x.toPrecision(3));
-    var q = Math.max(-1, Math.min(1, x/3.2));       // 假定缩放因子 3.2
-    return Math.round(q*127)/127*3.2;
-  }
-  function renderPrec(){
-    var host = document.getElementById('precGrid');
-    host.innerHTML = '';
-    WEIGHTS.forEach(function(w){
-      var v = quantize(w, prec);
-      var err = Math.abs(v - w);
-      var big = err > 0.01;
+  /* ============ DEMO 01 频段与车道 ============ */
+  var bandIdx = 1, neighbours = 8;
+  var bandPills = document.getElementById('bandPills');
+  var congRange = document.getElementById('congRange');
+  function renderBand(){
+    var b = BANDS[bandIdx];
+    document.getElementById('congVal').textContent = neighbours + ' 个';
+    var grid = document.getElementById('laneGrid');
+    grid.innerHTML = '';
+    var cleanSet = bandIdx===0 ? [1,6,11] : [];
+    for(var c=1;c<=b.cells;c++){
       var cell = document.createElement('div');
-      cell.className = 'prec-cell';
-      cell.innerHTML =
-        '<div class="orig">原值 '+w+'</div>' +
-        '<div class="stored">'+v.toFixed(4)+'</div>' +
-        '<div class="err '+(big?'big':'')+'">'+(big?'误差明显 ⚠':'误差极小 ✓')+' · '+err.toFixed(5)+'</div>';
-      host.appendChild(cell);
-    });
-    var bytes = PREC_IP[prec].bytes;
-    document.getElementById('precBytes').innerHTML = bytes + ' <small>字节</small>';
-    document.getElementById('precTotal').innerHTML = (WEIGHTS.length*bytes) + ' <small>字节</small>';
-    var save = Math.round((1 - bytes/4)*100);
-    document.getElementById('precSave').innerHTML = save + '%';
+      var isClean = cleanSet.length ? cleanSet.indexOf(c)>=0 : (c<=b.lanes);
+      var dense = !isClean && ((c + neighbours) % 3 === 0 || (c*7 + neighbours) % 5 === 0);
+      cell.className = 'lane-cell ' + (isClean ? 'clean' : (dense ? 'dense' : ''));
+      cell.textContent = bandIdx===0 ? c : (isClean ? '✓' : '·');
+      if(bandIdx===0 && isClean) cell.title = '信道 ' + c + '：互不重叠车道';
+      grid.appendChild(cell);
+    }
+    document.getElementById('laneStat').textContent = b.lanes + ' 条';
+    var factor = 1 / (1 + neighbours / (b.lanes * 0.6));
+    var rate = b.maxRate * factor;
+    var badge = document.getElementById('congBadge');
+    badge.textContent = factor > 0.7 ? '通畅' : (factor > 0.4 ? '偏挤' : '严重拥堵');
+    badge.className = 'sv ' + (factor > 0.7 ? 'ok' : (factor > 0.4 ? '' : 'bad'));
+    var rn = document.getElementById('rateNow');
+    rn.textContent = fmtRate(rate);
+    rn.className = 'sv ' + (factor > 0.4 ? 'hl' : 'bad');
+    document.getElementById('congNote').textContent =
+      b.key + ' GHz：' + b.desc + '。标称上限约 ' + fmtRate(b.maxRate) +
+      '，邻居挤在同一片空中时，估算只剩约 ' + Math.round(factor*100) + '%' +
+      '（简化拥堵模型，仅用于对比频段差异）。';
   }
-  var precHost = document.getElementById('precPills');
-  PREC_IP.forEach(function(p, i){
-    var b = document.createElement('button');
-    b.className = 'pill' + (prec===i?' active':'');
-    b.textContent = p.label;
-    b.addEventListener('click', function(){
-      prec = i;
-      precHost.querySelectorAll('.pill').forEach(function(x){ x.classList.remove('active'); });
-      b.classList.add('active');
-      renderPrec();
-    });
-    precHost.appendChild(b);
-  });
-  renderPrec();
+  makePills(bandPills, BANDS.map(function(b){return b.label;}), bandIdx, function(i){ bandIdx=i; renderBand(); });
+  congRange.addEventListener('input', function(){ neighbours = +congRange.value; renderBand(); });
+  renderBand();
+
+  /* ============ DEMO 02 穿墙衰减 ============ */
+  var wBandIdx = 1, dist = 4, walls = 1;
+  var wallBandPills = document.getElementById('wallBandPills');
+  function renderWalls(){
+    var b = BANDS[wBandIdx];
+    document.getElementById('distVal').textContent = dist + ' 米';
+    document.getElementById('wallVal').textContent = walls + ' 面';
+    var r = rssiOf(b, dist, walls);
+    var t = tierOf(r);
+    var rate = Math.min(b.maxRate * t.frac, t.cap) * 0.55;
+    var parts = ['<svg class="wall-svg" viewBox="0 0 380 116" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="路由器到手机的穿墙示意">'];
+    parts.push('<line x1="52" y1="62" x2="330" y2="62" stroke="#d6d2c6" stroke-width="2" stroke-dasharray="5 5"/>');
+    parts.push('<rect x="18" y="40" width="34" height="44" rx="6" fill="#14161b"/>');
+    parts.push('<line x1="27" y1="40" x2="22" y2="24" stroke="#14161b" stroke-width="3" stroke-linecap="round"/>');
+    parts.push('<line x1="43" y1="40" x2="48" y2="24" stroke="#14161b" stroke-width="3" stroke-linecap="round"/>');
+    parts.push('<text x="35" y="104" text-anchor="middle" font-size="11" fill="#767d8a" font-family="monospace">路由器</text>');
+    for(var w=0; w<walls; w++){
+      var x = 108 + w * (164 / Math.max(4, walls));
+      parts.push('<rect x="'+x+'" y="20" width="12" height="76" rx="2" fill="'+(b.key==='2.4'?'#e8c89a':'#e4a2a2')+'" stroke="#b98a5a" stroke-width="1"/>');
+      parts.push('<text x="'+(x+6)+'" y="110" text-anchor="middle" font-size="10" fill="#767d8a" font-family="monospace">-'+b.wall+'dB</text>');
+    }
+    parts.push('<rect x="330" y="44" width="26" height="38" rx="5" fill="'+(t.bars<=1?'#b91c1c':'#2b4ee6')+'"/>');
+    parts.push('<rect x="333" y="48" width="20" height="28" rx="2" fill="#f7f6f2"/>');
+    parts.push('<text x="343" y="104" text-anchor="middle" font-size="11" fill="#767d8a" font-family="monospace">'+dist+'m</text>');
+    parts.push('</svg>');
+    document.getElementById('wallSvg').innerHTML = parts.join('');
+    document.getElementById('rssiNum').textContent = r + ' dBm';
+    var bars = document.getElementById('sigBars').querySelectorAll('i');
+    for(var i=0;i<4;i++){
+      bars[i].className = (i < t.bars) ? ('on' + (t.bars<=1 ? ' weak' : '')) : '';
+    }
+    document.getElementById('tierNum').textContent = t.name;
+    var tn = document.getElementById('thrNum');
+    tn.textContent = fmtRate(rate);
+    tn.className = 'sv ' + (t.bars>=3 ? 'hl' : 'bad');
+    document.getElementById('wallVerdict').textContent =
+      '在 '+dist+' 米、隔 '+walls+' 面墙时，'+b.label+' 估算信号 '+r+' dBm，自动降到「'+t.name+'」；' +
+      '实际吞吐约为标称 '+fmtRate(b.maxRate)+' 的 '+Math.round(rate/b.maxRate*100)+'%。' +
+      (t.bars<=2 ? ' 这就是「满格却慢」的典型区间，挪近一点或换频段往往立竿见影。' : ' 这个位置体验应该还不错。');
+  }
+  makePills(wallBandPills, BANDS.map(function(b){return b.label;}), wBandIdx, function(i){ wBandIdx=i; renderWalls(); });
+  document.getElementById('distRange').addEventListener('input', function(e){ dist = +e.target.value; renderWalls(); });
+  document.getElementById('wallRange').addEventListener('input', function(e){ walls = +e.target.value; renderWalls(); });
+  renderWalls();
+
+  /* ============ DEMO 03 对讲机排队 ============ */
+  var devCount = 6, hasLegacy = false;
+  function renderQueue(){
+    document.getElementById('devVal').textContent = devCount + ' 台';
+    var penalty = hasLegacy ? 3 : 0;
+    var slots = devCount + penalty;
+    var bar = document.getElementById('queueSlots');
+    bar.innerHTML = '';
+    for(var i=0;i<slots;i++){
+      var s = document.createElement('i');
+      s.className = i===0 ? 'me' : (i>=devCount ? 'legacy' : 'other');
+      s.textContent = slots<=16 ? (i===0 ? '我' : '') : '';
+      bar.appendChild(s);
+    }
+    var share = 1 / slots;
+    document.getElementById('queueShare').textContent = Math.round(share*100) + '%';
+    var tot = document.getElementById('queueTotal');
+    tot.textContent = hasLegacy ? '额外 +3 份时间' : '无';
+    tot.className = 'sv ' + (hasLegacy ? 'bad' : 'ok');
+    document.getElementById('queuePct').textContent = Math.round(share*100) + '%';
+    document.getElementById('queueNote').textContent =
+      '假设每台设备轮流占用等量「说话时间」，你 '+share.toFixed(2)+' 的份额归自己' +
+      (hasLegacy ? '；一台老旧或很远的慢设备要多占 3 份时间，把所有人一起拖慢。' : '；设备越多，等待越久，延迟也会跟着涨。') +
+      '（演示模型，实际路由器会按流量动态分配）';
+  }
+  document.getElementById('devRange').addEventListener('input', function(e){ devCount = +e.target.value; renderQueue(); });
+  document.getElementById('legacyToggle').addEventListener('change', function(e){ hasLegacy = e.target.checked; renderQueue(); });
+  renderQueue();
+
+  /* ============ DEMO 04 症状自查器 ============ */
+  var SYMPTOMS = [
+    {label:'满格却慢', title:'信号强，但速率档被压低或车道堵',
+     cause:'多半是 2.4GHz 车道拥堵、或离得远/隔墙后路由器自动降速；信号格看不出 -52 与 -68 的差别。',
+     first:'看「频段」和「接收速率」两个数字，而不是信号格；近距离切到 5GHz 再测。',
+     avoid:'别只顾着重启，也别把「满格」当成「网速快」的证据。'},
+    {label:'夜里变慢', title:'晚高峰，邻居的车道一起挤满了',
+     cause:'晚上大家都在家上网，2.4GHz 只有 3 条不重叠车道，互相等待的时间成倍增加。',
+     first:'换到 5GHz 或 6GHz；在路由器后台把 2.4GHz 信道固定到 1/6/11 中较空的一条。',
+     avoid:'别急着找运营商升宽带 —— 问题在最后几十米的空中，不在外网。'},
+    {label:'只有某房间慢', title:'物理遮挡或距离衰减',
+     cause:'承重墙、金属弱电箱、鱼缸、楼板吸掉了大量信号，设备被迫降到低速档。',
+     first:'拿手机在房间门口和房内各测一次 dBm，对比掉了多少；能挪路由器就挪到居中空旷处。',
+     avoid:'别指望换高增益天线或「信号增强器」穿承重墙，必要时加一个 Mesh 节点更实在。'},
+    {label:'下载快但游戏卡', title:'延迟与抖动的问题，不是带宽的问题',
+     cause:'带宽够但排队等待长、或上传被备份/直播占满，数据包一拥一堵，游戏就瞬移。',
+     first:'暂停网盘同步、系统更新和上传任务；用网线或靠近路由器连 5GHz，看延迟是否骤降。',
+     avoid:'别只看测速数字 —— 测速跑满也可能同时延迟 200ms，两者是两回事。'},
+    {label:'手机快电脑慢', title:'大概率是电脑这一侧的硬件或频段',
+     cause:'电脑网卡较老只支持 2.4GHz、离路由器更远、或网线/网口只协商到 100M。',
+     first:'看电脑连的是哪个频段、接收速率多少；插网线的看网口灯与「链接速度」是不是 1.0Gbps。',
+     avoid:'别先怪路由器，同一路由器下手机快就说明空中与外网基本没问题。'},
+    {label:'测速达标仍卡', title:'锅可能在服务器、DNS 或外网链路',
+     cause:'测速选的是就近测速节点，而你要访问的网站在异地或海外；也可能是 DNS 解析慢。',
+     first:'多测几个不同网站/不同时段，或换公共 DNS 对照；同时测一下到目标地址的延迟。',
+     avoid:'别反复重启光猫 —— 测速达标已经说明你家这一段基本没毛病。'}
+  ];
+  var sympIdx = 0;
+  var sympPills = document.getElementById('sympPills');
+  function renderSymp(){
+    var s = SYMPTOMS[sympIdx];
+    document.getElementById('diagTitle').textContent = s.title;
+    document.getElementById('diagCause').textContent = s.cause;
+    document.getElementById('diagFirst').textContent = s.first;
+    document.getElementById('diagAvoid').textContent = s.avoid;
+  }
+  makePills(sympPills, SYMPTOMS.map(function(s){return s.label;}), sympIdx, function(i){ sympIdx=i; renderSymp(); });
+  renderSymp();
 })();
 </script>
 <style>
